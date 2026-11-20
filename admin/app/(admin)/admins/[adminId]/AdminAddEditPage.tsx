@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import Breadcrumb from "@/components/CommonComps/Breadcrumb";
 import FormActions from "@/components/CommonComps/FormActions";
 import InputField from "@/components/CommonComps/InputField";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AddEditPageSkeleton from "@/components/Skeletons/AddEditPageSkeleton";
 import { CREATE_ADMIN, GET_ADMIN_FOR_EDIT, GET_ASSIGNABLE_ROLES, UPDATE_ADMIN } from "@/graphql/admins/adminOperations";
 import { useFormHandler } from "@/hooks/useFormHandler";
@@ -121,23 +122,27 @@ function AdminForm({ admin, assignableRoles }: { admin?: Staff; assignableRoles?
                         <InputField label="Initial Password" placeholder="Enter initial password" type="password" value={form.password} onChange={handleChange("password")} error={errors.password ?? ""} required />
                     )}
                     {assignableRoles && (
-                        <fieldset className="space-y-3 md:col-span-2">
-                            <legend className="mb-2 font-semibold">Roles</legend>
-                            {assignableRoles.map((role) => (
-                                <label key={role.id} className="flex items-center gap-2 text-sm">
-                                    <input
-                                        type="checkbox"
-                                        className="h-4 w-4 accent-brand-blue"
-                                        checked={roleIds.includes(role.id)}
-                                        onChange={(event) => {
-                                            const checked = event.target.checked;
-                                            setRoleIds((ids) => checked ? [...ids, role.id] : ids.filter((id) => id !== role.id));
-                                        }}
-                                    />
-                                    {role.name}
-                                </label>
-                            ))}
-                        </fieldset>
+                        <div className="space-y-1 md:col-span-2">
+                            <label htmlFor="admin-roles" className="block text-sm font-medium text-slate-700">
+                                Roles
+                            </label>
+                            <Select<number, true>
+                                multiple
+                                value={roleIds}
+                                onValueChange={setRoleIds}
+                                items={assignableRoles.map(({ id, name }) => ({ value: id, label: name }))}
+                                disabled={busy || assignableRoles.length === 0}
+                            >
+                                <SelectTrigger id="admin-roles" className="w-full bg-white data-[size=default]:h-10">
+                                    <SelectValue placeholder={assignableRoles.length ? "Select roles" : "No roles available"} />
+                                </SelectTrigger>
+                                <SelectContent alignItemWithTrigger={false}>
+                                    {assignableRoles.map(({ id, name }) => (
+                                        <SelectItem key={id} value={id}>{name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
                     )}
                 </div>
                 {saveError && <p role="alert" className="mt-4 text-sm text-red-700">{saveError}</p>}
