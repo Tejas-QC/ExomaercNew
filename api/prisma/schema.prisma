@@ -64,7 +64,7 @@ model Admin {
   id           Int         @id @default(autoincrement())
   firstName    String      @map("first_name") @db.Text
   lastName     String      @map("last_name") @db.Text
-  email        String      @db.Text
+  email        String      @unique @db.VarChar(254)
   password     String
   profileImage String?
   isActive     Boolean     @default(true)
@@ -75,6 +75,17 @@ model Admin {
   adminRoles   AdminRole[]
 
   @@map("admins")
+}
+
+model AdminActivityLog {
+  id        Int      @id @default(autoincrement())
+  actorId   Int      @map("actor_id")
+  targetId  Int      @map("target_id")
+  action    String   @db.VarChar(40)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([targetId, id])
+  @@map("admin_activity_logs")
 }
 
 model AdminOtp {

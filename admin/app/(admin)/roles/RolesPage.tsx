@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { toastStyles } from "@/utils/toastStyles";
 import { ColumnDef } from "@tanstack/react-table";
 import DeleteAlertModal from "@/components/Modals/DeleteAlertModal";
-import { hasPermission, PERMISSIONS } from "@/utils/hasPermission";
+import { PERMISSIONS } from "@/utils/hasPermission";
 import TableActions from "@/components/CommonComps/TableActions";
 import { usePermissionGuard } from "@/hooks/usePermissionGuard";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
@@ -124,8 +124,8 @@ export default function RolesPage() {
                                     setDeleteId(id);
                                 }
                             }}
-                            showEdit={hasPermission(user, PERMISSIONS.ROLE.EDIT)}
-                            showDelete={hasPermission(user, PERMISSIONS.ROLE.DELETE)}
+                            showEdit={user?.isSuperAdmin === true}
+                            showDelete={user?.isSuperAdmin === true}
                         />
                     );
                 },
@@ -147,7 +147,7 @@ export default function RolesPage() {
                     </p>
                 </div>
 
-                {hasPermission(user, PERMISSIONS.ROLE.ADD) && (
+                {user?.isSuperAdmin === true && (
                     <Link href="/roles/add">
                         <Button className=" h-10 rounded-lg bg-brand-blue px-4 text-smfont-medium text-white shadow-sm transition-all hover:bg-brand-blue-dark hover:shadow-md focus-visible:ring-2 focus-visible:ring-brand-blue/30">
                             <Plus className="mr-1.5 h-4 w-4" />

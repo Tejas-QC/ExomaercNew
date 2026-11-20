@@ -33,3 +33,11 @@ npm run dev
 Both Next.js apps use the App Router and a same-origin GraphQL route. New API features follow the existing schema, resolver, service and mapping structure. The storefront starts with a public home route and separate customer session cookies. Customer sign-up, verification and password recovery are Phase 2 work.
 
 To smoke test the admin, sign in with the seeded account, open Roles, reload, and sign out. A logged-out user should not be able to query roles. Check that the storefront opens and that its GraphQL proxy can reach the API without sending admin session cookies.
+
+## Phase 1 staff management
+
+After switching to `phase-1`, run `npm run db:deploy` from `api/` and restart the API and admin app. The migration adds an audit table and makes admin email addresses unique. Existing databases with duplicate admin emails or addresses longer than 254 characters need those records resolved before applying the migration.
+
+Sign in as a Super Admin and open **Admins**. Create a test admin with a password of at least 12 characters, assign a role, then edit and deactivate the account. An inactive account cannot sign in or use its current session. Reactivate the account to allow sign-in again.
+
+The `list-admins`, `add-admins`, and `edit-admins` permissions control staff access. A Super Admin manages role definitions and assignments. Staff account creation, updates, activation and deactivation are recorded in `admin_activity_logs`.
