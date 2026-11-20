@@ -24,7 +24,6 @@ export default function AdminsPage() {
     const canView = !isLoading && hasPermission(user, PERMISSIONS.ADMIN.VIEW);
     const canAdd = hasPermission(user, PERMISSIONS.ADMIN.ADD);
     const canEdit = hasPermission(user, PERMISSIONS.ADMIN.EDIT);
-    const isSuperAdmin = user?.isSuperAdmin === true;
 
     const [search, setSearch] = useState("");
     const { pagination, cursors, resetPagination, handlePaginationChange } = useCursorPagination();
@@ -96,7 +95,9 @@ export default function AdminsPage() {
             enableSorting: false,
             cell: ({ row }) => {
                 const admin = row.original;
-                if (!canEdit || (!isSuperAdmin && admin.roles.some((role) => role.slug === "super-admin"))) {
+                const isOwnAccount = String(admin.id) === String(user?.id);
+                const isProtected = admin.roles.some((role) => role.slug === "super-admin");
+                if (!canEdit || (isProtected && !isOwnAccount)) {
                     return null;
                 }
 
@@ -109,7 +110,7 @@ export default function AdminsPage() {
                         disabled={busy}
                         editHref={`/admins/${admin.id}`}
                     >
-                        {String(admin.id) !== String(user?.id) && (
+                        {!isOwnAccount && (
                             <TooltipWithContent content={statusLabel}>
                                 <Button
                                     type="button"

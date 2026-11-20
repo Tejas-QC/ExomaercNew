@@ -7,8 +7,8 @@ type AdminContext = { admin: { id: number; isSuperAdmin: boolean } };
 const adminResolver = {
     Query: {
         getAdmins: checkPermission("list-admins")(
-            (_: unknown, args: { search: string; first: number; after?: number }) =>
-                adminService.list(args.search, args.first, args.after),
+            (_: unknown, args: { search: string; first: number; after?: number }, context: AdminContext) =>
+                adminService.list(context.admin.id, args.search, args.first, args.after),
         ),
         getAdminForEdit: checkPermission("edit-admins")(
             (_: unknown, { id }: { id: number }, context: AdminContext) =>

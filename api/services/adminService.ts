@@ -78,8 +78,11 @@ async function authorize(tx: Transaction, actorId: number, permission: string, t
     });
     if (targetId !== undefined && !target) badInput("Admin user not found.");
     const targetIsSuper = target?.adminRoles.some(({ role }) => role.slug === "super-admin") ?? false;
-    if (!isSuper && (targetIsSuper || target?.adminRoles.some(({ role }) =>
-        role.rolePermissions.some(({ permission }) => !permissions.has(permission.slug))))) {
+    if (targetIsSuper && targetId !== actorId) {
+        forbidden("Only the owner can manage this Super Admin account.");
+    }
+    if (!isSuper && target?.adminRoles.some(({ role }) =>
+        role.rolePermissions.some(({ permission }) => !permissions.has(permission.slug)))) {
         forbidden("You cannot manage this admin.");
     }
     return { isSuper, target, targetIsSuper };
@@ -136,12 +139,18 @@ export const adminService = {
         return staffResult(staff);
     },
 
-    async list(search: string, first: number, after?: number | null) {
+    async list(actorId: number, search: string, first: number, after?: number | null) {
         const term = search.trim().slice(0, 254);
         const size = Math.min(Math.max(first, 1), 100);
         const rows = await prisma.admin.findMany({
             where: {
                 deletedAt: null,
+                AND: {
+                    OR: [
+                        { id: actorId },
+                        { adminRoles: { none: { role: { slug: "super-admin" } } } },
+                    ],
+                },
                 ...(after == null ? {} : { id: { gt: after } }),
                 ...(term ? { OR: [
                     { firstName: { contains: term } },
@@ -198,9 +207,8 @@ export const adminService = {
 
     async setActive(actorId: number, id: number, isActive: boolean) {
         return writeStaff(async (tx) => {
-            const { targetIsSuper, target } = await authorize(tx, actorId, "edit-admins", id);
+            const { target } = await authorize(tx, actorId, "edit-admins", id);
             if (!isActive && actorId === id) badInput("You cannot deactivate your own account.");
-            if (!isActive && targetIsSuper && target?.isActive) await requireAnotherSuperAdmin(tx, id);
             const staff = await tx.admin.update({ where: { id }, data: { isActive }, select: staffFields });
             if (target?.isActive !== isActive) {
                 await tx.adminActivityLog.create({
