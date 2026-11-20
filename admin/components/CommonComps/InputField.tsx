@@ -77,7 +77,7 @@ export default function InputField({
                         ${rightIcon || isPassword || copy ? "pr-10" : ""}
                         ${error
                             ? "border-red-600 border-2"
-                            : "border-[#dedede] focus:border-primary focus:shadow-[0_0_0_1px_#2c5c4f]"
+                            : "border-input focus:border-brand-blue-dark focus:ring-1 focus:ring-brand-blue-dark"
                         }
                         ${readOnly ? "bg-gray-100 cursor-not-allowed" : ""}
                         border focus:outline-none

@@ -13,6 +13,8 @@ interface OptionBadge {
     tone: "green" | "red" | "amber" | "gray";
 }
 
+const optionHighlight = "color-mix(in srgb, var(--brand-blue) 12%, var(--background))";
+
 const badgeColors = {
     green: "bg-green-100 text-green-800",
     red: "bg-red-100 text-red-700",
@@ -175,21 +177,23 @@ export default function SelectField({
                         SingleValue: SingleValueComponent,
                     }}
                     styles={{
-                        control: (base, state) => ({
-                            ...base,
-                            borderRadius: "0.5rem",
-                            minHeight: "38px",
-                            fontSize: "0.875rem",
-                            backgroundColor: "#fff",
-                            border: error ? "2px solid #dc2626" : "1px solid #dedede",
-                            boxShadow: state.isFocused ? "0 0 0 2px #128540" : "none",
-                            "&:hover": {
-                                border: error ? "2px solid #dc2626" : "1px solid #dedede",
-                            },
-                        }),
+                        control: (base, state) => {
+                            const focusColor = error ? "var(--destructive)" : "var(--brand-blue-dark)";
+                            const borderColor = error || state.isFocused ? focusColor : "var(--input)";
+                            return {
+                                ...base,
+                                borderRadius: "0.5rem",
+                                minHeight: "38px",
+                                fontSize: "0.875rem",
+                                backgroundColor: "var(--background)",
+                                borderColor,
+                                boxShadow: state.isFocused ? `0 0 0 1px ${focusColor}` : "none",
+                                "&:hover": { borderColor },
+                            };
+                        },
                         placeholder: (base) => ({
                             ...base,
-                            color: "#9ca3af",
+                            color: "var(--muted-foreground)",
                         }),
                         valueContainer: (base) => ({
                             ...base,
@@ -201,13 +205,27 @@ export default function SelectField({
                         }),
                         menu: (base) => ({
                             ...base,
+                            backgroundColor: "var(--popover)",
                             zIndex: 9999,
+                        }),
+                        multiValue: (base) => ({ ...base, backgroundColor: optionHighlight }),
+                        multiValueLabel: (base) => ({ ...base, color: "var(--foreground)" }),
+                        multiValueRemove: (base) => ({
+                            ...base,
+                            color: "var(--brand-blue-dark)",
+                            ":hover": {
+                                backgroundColor: "var(--brand-blue-dark)",
+                                color: "var(--brand-text)",
+                            },
                         }),
                         option: (base, state) => ({
                             ...base,
-                            color: "#111827",
-                            backgroundColor: state.isFocused ? "#d1fae5" : "#fff",
-                            cursor: "pointer",
+                            color: state.isSelected ? "var(--brand-text)" : "var(--popover-foreground)",
+                            backgroundColor: state.isSelected
+                                ? "var(--brand-blue-dark)"
+                                : state.isFocused ? optionHighlight : "var(--popover)",
+                            ":active": { backgroundColor: state.isSelected ? "var(--brand-blue-dark)" : optionHighlight },
+                            cursor: state.isDisabled ? "not-allowed" : "pointer",
                         }),
                     }}
                 />
