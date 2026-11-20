@@ -48,4 +48,20 @@ On `phase-2`, run `npm run db:deploy` and `npm run seed` from `api/`, then resta
 
 Open **Customers** as a Super Admin, or assign the relevant customer permissions from **Roles**. Add a customer, then open their Edit page to manage named addresses. The first address is the default. Making another address the default switches the existing flag. Deleting the default promotes the newest remaining address.
 
-Customer sign-in, email verification, and the self-service address book are separate storefront work. Staff-created customers start unverified.
+### Storefront customer accounts
+
+Open **My Account** at http://127.0.0.1:3000/account. The storefront supports sign-up, email verification, sign-in, password reset, profile editing, and a self-service address book. Staff-created customers start unverified and can use **Resend verification** with their email.
+
+For local testing, stop the API and storefront, run `npm ci` in each, and run `npm run db:deploy` in `api/`. Set the following values in `api/.env` before restarting:
+
+```dotenv
+NODE_ENV=development
+FRONTEND_URL=http://127.0.0.1:3000
+CUSTOMER_MAIL_OUTBOX=./customer-mail-outbox
+```
+
+Open the newest message in `api/customer-mail-outbox/` to find the verification or reset link. Use the email address in the message to identify the right account. The outbox is for local development only. For real email delivery, configure `CUSTOMER_SMTP_HOST`, `CUSTOMER_SMTP_PORT`, `CUSTOMER_SMTP_SECURE`, `CUSTOMER_SMTP_USER`, `CUSTOMER_SMTP_PASSWORD`, and `CUSTOMER_SMTP_FROM`. Set `FRONTEND_URL` to the public storefront origin and use `NODE_ENV=production` for secure cookies.
+
+Verification links expire after 24 hours. Password reset links expire after 30 minutes. Both are single-use. Password resets invalidate previous customer sessions. Customer and admin sign-ins use separate cookies and signing secrets.
+
+Guest account linking needs guest checkout records. When checkout is added, link records only after proving ownership of the guest order and verifying the matching customer email.

@@ -1,59 +1,39 @@
-import jwt from "jsonwebtoken";
+import jwt, { type SignOptions } from "jsonwebtoken";
 import { env } from "../utils/env.js";
 
-const ACCESS_SECRET = env.CUSTOMER_ACCESS_TOKEN_SECRET!;
-const REFRESH_SECRET = env.CUSTOMER_REFRESH_TOKEN_SECRET!;
-const ACCESS_EXPIRES_IN = env.CUSTOMER_ACCESS_TOKEN_EXPIRES_IN || "15m";
-const REFRESH_EXPIRES_IN = env.CUSTOMER_REFRESH_TOKEN_EXPIRES_IN || "7d";
-
-interface CustomerPayload {
-    id: bigint | number | string;
-    email: string;
-    firstName: string;
-    lastName: string;
+export interface CustomerSession {
+    customerId: number;
+    sessionVersion: number;
 }
 
-/**
- * Generates a customer access token.
- *
- * @param {Object} options - The options for generating the token.
- * @param {string} options.customerId - The ID of the customer.
- * @param {number} options.expiresIn - The duration in seconds for which the token is valid.
- * @return {Promise<string>} A promise that resolves to the generated token.
- */
-export const generateCustomerAccessToken = (payload: CustomerPayload) => {
-    return jwt.sign(payload, ACCESS_SECRET, {
-        expiresIn: ACCESS_EXPIRES_IN,
-    } as jwt.SignOptions);
-};
+const ACCESS_AUDIENCE = "exomaerc-customer-access";
+const REFRESH_AUDIENCE = "exomaerc-customer-refresh";
 
-/**
- * Generates a customer refresh token.
- *
- * @return {Promise<string>} A promise that resolves to the generated refresh token.
- */
-export const generateCustomerRefreshToken = (payload: CustomerPayload) => {
-    return jwt.sign(payload, REFRESH_SECRET, {
-        expiresIn: REFRESH_EXPIRES_IN,
-    } as jwt.SignOptions);
-};
+export function generateCustomerAccessToken(session: CustomerSession) {
+    return jwt.sign(session, env.CUSTOMER_ACCESS_TOKEN_SECRET, {
+        audience: ACCESS_AUDIENCE,
+        expiresIn: (env.CUSTOMER_ACCESS_TOKEN_EXPIRES_IN || "15m") as SignOptions["expiresIn"],
+    });
+}
 
-/**
- * Verifies a customer access token.
- *
- * @param {string} token - The access token to verify.
- * @return {Promise<boolean>} A promise that resolves to true if the token is valid, false otherwise.
- */
-export const verifyCustomerAccessToken = (token: string) => {
-    return jwt.verify(token, ACCESS_SECRET);
-};
+export function generateCustomerRefreshToken(session: CustomerSession) {
+    return jwt.sign(session, env.CUSTOMER_REFRESH_TOKEN_SECRET, {
+        audience: REFRESH_AUDIENCE,
+        expiresIn: (env.CUSTOMER_REFRESH_TOKEN_EXPIRES_IN || "7d") as SignOptions["expiresIn"],
+    });
+}
 
-/**
- * Verifies a customer refresh token.
- *
- * @param {string} token - The refresh token to verify.
- * @return {Promise<boolean>} A promise that resolves to true if the token is valid, false otherwise.
- */
-export const verifyCustomerRefreshToken = (token: string) => {
-    return jwt.verify(token, REFRESH_SECRET);
-};
+export function readCustomerSession(token: unknown, kind: "access" | "refresh"): CustomerSession | null {
+    if (typeof token !== "string") return null;
+    try {
+        const secret = kind === "access" ? env.CUSTOMER_ACCESS_TOKEN_SECRET : env.CUSTOMER_REFRESH_TOKEN_SECRET;
+        const audience = kind === "access" ? ACCESS_AUDIENCE : REFRESH_AUDIENCE;
+        const payload = jwt.verify(token, secret, { audience, algorithms: ["HS256"] });
+        if (typeof payload === "string" ||
+            !Number.isSafeInteger(payload.customerId) || payload.customerId < 1 ||
+            !Number.isSafeInteger(payload.sessionVersion) || payload.sessionVersion < 0) return null;
+        return { customerId: payload.customerId, sessionVersion: payload.sessionVersion };
+    } catch {
+        return null;
+    }
+}

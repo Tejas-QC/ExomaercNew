@@ -1,4 +1,4 @@
-import Link from "next/link";
+import StoreHeader from "../../components/layout/StoreHeader";
 
 const launchFeatures = [
   { title: "Find what fits", text: "Browse by category and compare the details that matter to you." },
@@ -9,15 +9,7 @@ const launchFeatures = [
 export default function HomePage() {
   return (
     <div className="storefront">
-      <header className="site-header page-width">
-        <Link className="wordmark" href="/" aria-label="Exomaerc home">
-          <span className="wordmark-icon" aria-hidden="true">E</span>
-          Exomaerc
-        </Link>
-        <nav aria-label="Main navigation">
-          <a className="nav-link" href="#store-preview">Store preview</a>
-        </nav>
-      </header>
+      <StoreHeader />
 
       <main id="main-content">
         <section className="hero page-width" aria-labelledby="hero-title">

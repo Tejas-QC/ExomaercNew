@@ -1,3 +1,4 @@
+import { customerAccountResolver } from "./customerAccountResolver.js";
 import customerResolver from "./customerResolver.js";
 import adminResolver from "./adminResolver.js";
 import adminAuthResolver from "./adminAuthResolver.js";
@@ -12,12 +13,14 @@ const resolvers = {
     ...roleResolver.Query,
     ...adminResolver.Query,
     ...customerResolver.Query,
+    ...customerAccountResolver.Query,
   },
 
   Mutation: {
     ...roleResolver.Mutation,
     ...adminResolver.Mutation,
     ...customerResolver.Mutation,
+    ...customerAccountResolver.Mutation,
     ...adminAuthResolver.Mutation,
   },
 };

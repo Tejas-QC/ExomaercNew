@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import { GraphQLError } from "graphql";
-import type { Prisma } from "../generated/prisma/client.js";
+import type { CustomerSession } from "../lib/customerJwt.js";
+import { Prisma } from "../generated/prisma/client.js";
 import prisma from "../lib/prisma.js";
 import storageService, { type ImageUpload } from "./storageService.js";
 
@@ -84,6 +85,10 @@ function addressData(input: AddressInput) {
     };
 }
 
+function sessionWhere(session: CustomerSession) {
+    return { id: session.customerId, sessionVersion: session.sessionVersion, verified: true, isActive: true, deletedAt: null };
+}
+
 function customerError(error: unknown): never {
     const code = (error as { code?: string })?.code;
     if (code === "P2002") invalid("A customer already uses this email address.");
@@ -101,11 +106,15 @@ async function cleanCustomerImage(key: string | null | undefined) {
 }
 
 /** Serializes address changes for the same customer to keep the default unique. */
-async function writeAddress<T>(customerId: number, operation: (tx: Prisma.TransactionClient) => Promise<T>) {
+async function writeAddress<T>(
+    customerId: number, operation: (tx: Prisma.TransactionClient) => Promise<T>, session?: CustomerSession,
+) {
     try {
         return await prisma.$transaction(async (tx) => {
             const rows = await tx.$queryRaw<{ id: number }[]>`
-                SELECT id FROM customers WHERE id = ${customerId} AND deletedAt IS NULL FOR UPDATE
+                SELECT id FROM customers WHERE id = ${customerId} AND deletedAt IS NULL
+                ${session ? Prisma.sql`AND verified = 1 AND isActive = 1 AND session_version = ${session.sessionVersion}` : Prisma.empty}
+                FOR UPDATE
             `;
             if (!rows.length) invalid("Customer not found.");
             return operation(tx);
@@ -150,6 +159,29 @@ export const customerService = {
         return customer;
     },
 
+    async getOwn(session: CustomerSession) {
+        return prisma.customer.findFirst({
+            where: sessionWhere(session),
+            select: {
+                ...customerFields,
+                addresses: { orderBy: [{ isDefault: "desc" }, { id: "desc" }] },
+            },
+        });
+    },
+
+    async updateOwn(session: CustomerSession, input: Omit<CustomerInput, "email" | "profileImage">) {
+        const data = {
+            firstName: field(input.firstName, 100, "First name"),
+            lastName: field(input.lastName, 100, "Last name"),
+            ...contact(input),
+        };
+        try {
+            return await prisma.customer.update({ where: sessionWhere(session), data, select: customerFields });
+        } catch (error) {
+            customerError(error);
+        }
+    },
+
     async create(input: CustomerInput & { password: string }) {
         const data = profile(input);
         if (input.password.length < 12 || Buffer.byteLength(input.password, "utf8") > 72) {
@@ -183,7 +215,11 @@ export const customerService = {
                     where: { id, deletedAt: null },
                     data: {
                         ...data,
-                        ...(data.email !== existing.email ? { verified: false } : {}),
+                        ...(data.email !== existing.email ? {
+                            verified: false,
+                            sessionVersion: { increment: 1 },
+                            customerOtps: { deleteMany: {} },
+                        } : {}),
                         ...(imageKey ? { profileImage: imageKey } : {}),
                     },
                     select: customerFields,
@@ -201,7 +237,7 @@ export const customerService = {
     async setActive(id: number, isActive: boolean) {
         try {
             return await prisma.customer.update({
-                where: { id, deletedAt: null }, data: { isActive }, select: customerFields,
+                where: { id, deletedAt: null }, data: { isActive, ...(!isActive ? { sessionVersion: { increment: 1 } } : {}) }, select: customerFields,
             });
         } catch (error) {
             customerError(error);
@@ -220,27 +256,27 @@ export const customerService = {
         }
     },
 
-    async addAddress(customerId: number, input: AddressInput) {
+    async addAddress(customerId: number, input: AddressInput, session?: CustomerSession) {
         const data = addressData(input);
         return writeAddress(customerId, async (tx) => {
             const count = await tx.customerAddress.count({ where: { customerId } });
             return tx.customerAddress.create({ data: { ...data, customerId, isDefault: count === 0 } });
-        });
+        }, session);
     },
 
-    async updateAddress(customerId: number, id: number, input: AddressInput) {
+    async updateAddress(customerId: number, id: number, input: AddressInput, session?: CustomerSession) {
         const data = addressData(input);
-        return writeAddress(customerId, (tx) => tx.customerAddress.update({ where: { id, customerId }, data }));
+        return writeAddress(customerId, (tx) => tx.customerAddress.update({ where: { id, customerId }, data }), session);
     },
 
-    async makeDefault(customerId: number, id: number) {
+    async makeDefault(customerId: number, id: number, session?: CustomerSession) {
         return writeAddress(customerId, async (tx) => {
             await tx.customerAddress.updateMany({ where: { customerId, isDefault: true, id: { not: id } }, data: { isDefault: false } });
             return tx.customerAddress.update({ where: { id, customerId }, data: { isDefault: true } });
-        });
+        }, session);
     },
 
-    async removeAddress(customerId: number, id: number) {
+    async removeAddress(customerId: number, id: number, session?: CustomerSession) {
         return writeAddress(customerId, async (tx) => {
             const removed = await tx.customerAddress.delete({ where: { id, customerId }, select: { isDefault: true } });
             if (removed.isDefault) {
@@ -248,6 +284,6 @@ export const customerService = {
                 if (latest) await tx.customerAddress.update({ where: { id: latest.id, customerId }, data: { isDefault: true } });
             }
             return true;
-        });
+        }, session);
     },
 };

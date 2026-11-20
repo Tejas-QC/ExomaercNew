@@ -3,6 +3,8 @@
 import { useMutation } from "@apollo/client/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { MapPin, Plus } from "lucide-react";
+import { getCountries } from "libphonenumber-js/min";
 import FormActions from "@/components/CommonComps/FormActions";
 import InputField from "@/components/CommonComps/InputField";
 import SelectField from "@/components/CommonComps/SelectField";
@@ -12,6 +14,11 @@ import { ADD_CUSTOMER_ADDRESS, DELETE_CUSTOMER_ADDRESS, MAKE_DEFAULT_ADDRESS, UP
 import { useFormHandler } from "@/hooks/useFormHandler";
 import { getGraphQLError } from "@/utils/graphqlError";
 import { phoneCodeOptions } from "@/utils/phoneCodeOptions";
+
+const regions = new Intl.DisplayNames(["en"], { type: "region" });
+const countryOptions = getCountries()
+    .map((country) => ({ value: country, label: regions.of(country) ?? country, searchText: country }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 
 const addressFields = [
     { key: "addressName", label: "Address Name", required: true, placeholder: "Home or Office" },
@@ -23,7 +30,7 @@ const addressFields = [
     { key: "city", label: "City", required: true },
     { key: "state", label: "State / Region" },
     { key: "postalCode", label: "Postal Code" },
-    { key: "countryCode", label: "Country Code", required: true, placeholder: "IN, US, or NL" },
+    { key: "countryCode", label: "Country", required: true, placeholder: "Select country" },
     { key: "phoneCode", label: "Phone Code", placeholder: "+91" },
     { key: "phone", label: "Phone Number" },
 ] as const satisfies ReadonlyArray<{ key: string; label: string; required?: boolean; placeholder?: string }>;
@@ -67,8 +74,15 @@ export default function CustomerAddresses({ customerId, addresses, onChange }: P
     return (
         <section aria-labelledby="saved-addresses" className="space-y-4 rounded-md border bg-white p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="saved-addresses" className="text-lg font-semibold">Saved Addresses</h2>
-                <Button type="button" variant="outline" disabled={busy || editing !== null} onClick={() => setEditing("new")}>Add Address</Button>
+                <div>
+                    <h2 id="saved-addresses" className="text-lg font-semibold">Saved Addresses</h2>
+                    <p className="mt-1 text-sm text-brand-text-subtle">Manage delivery addresses and choose the default.</p>
+                </div>
+                {addresses.length > 0 && (
+                    <Button type="button" disabled={busy || editing !== null} onClick={() => setEditing("new")}>
+                        <Plus aria-hidden="true" className="size-4" /> Add Address
+                    </Button>
+                )}
             </div>
             {editing !== null && (
                 <AddressForm key={editing === "new" ? "new" : editing.id} customerId={customerId}
@@ -76,19 +90,35 @@ export default function CustomerAddresses({ customerId, addresses, onChange }: P
                     onSave={async () => { await onChange(); setEditing(null); }} />
             )}
             {addresses.length === 0 ? (
-                <p className="text-sm text-brand-text-subtle">This customer has no saved addresses.</p>
+                editing === null && (
+                    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed bg-brand-blue/5 p-7 text-center">
+                        <span className="grid size-11 place-items-center rounded-full bg-brand-blue/10 text-brand-blue-dark">
+                            <MapPin aria-hidden="true" className="size-5" />
+                        </span>
+                        <div>
+                            <p className="font-semibold">No saved addresses</p>
+                            <p className="mt-1 text-sm text-brand-text-subtle">The first address you add becomes the default.</p>
+                        </div>
+                        <Button type="button" variant="outline" disabled={busy} onClick={() => setEditing("new")}>
+                            <Plus aria-hidden="true" className="size-4" /> Add Address
+                        </Button>
+                    </div>
+                )
             ) : (
                 <ul className="grid gap-4 md:grid-cols-2">
                     {addresses.map((address) => (
-                        <li key={address.id} className="space-y-3 rounded-lg border p-4">
+                        <li key={address.id} className={`space-y-3 rounded-lg border p-4 ${address.isDefault ? "border-brand-blue/30 bg-brand-blue/5" : ""}`}>
                             <div className="flex items-center justify-between gap-2">
-                                <h3 className="font-semibold">{address.addressName}</h3>
+                                <h3 className="flex items-center gap-2 font-semibold">
+                                    <MapPin aria-hidden="true" className="size-4 shrink-0 text-brand-blue-dark" />
+                                    {address.addressName}
+                                </h3>
                                 {address.isDefault && <span className="rounded-full bg-brand-blue/10 px-2.5 py-1 text-xs font-medium text-brand-blue-dark">Default</span>}
                             </div>
                             <address className="text-sm not-italic leading-relaxed text-brand-text-subtle">
                                 {[ `${address.firstName} ${address.lastName}`, address.companyName, address.addressLine1,
                                     address.addressLine2, [address.city, address.state, address.postalCode].filter(Boolean).join(", "),
-                                    address.countryCode, [address.phoneCode, address.phone].filter(Boolean).join(" ") ]
+                                    address.countryCode ? regions.of(address.countryCode) ?? address.countryCode : null, [address.phoneCode, address.phone].filter(Boolean).join(" ") ]
                                     .filter(Boolean).map((line, index) => <div key={index}>{line}</div>)}
                             </address>
                             <div className="flex flex-wrap gap-2">
@@ -151,6 +181,13 @@ function AddressForm({ customerId, address, onCancel, onSave }: {
                         value={form.phoneCode || null} options={phoneCodeOptions(form.phoneCode)}
                         onChange={(value) => handleChange("phoneCode")(typeof value === "string" ? value : "")}
                         disabled={adding || updating} />
+                ) : field.key === "countryCode" ? (
+                    <SelectField key={field.key} label="Country" placeholder="Select country" value={form.countryCode || null}
+                        options={form.countryCode && !countryOptions.some(({ value }) => value === form.countryCode)
+                            ? [{ value: form.countryCode, label: form.countryCode, searchText: form.countryCode }, ...countryOptions]
+                            : countryOptions}
+                        onChange={(value) => handleChange("countryCode")(typeof value === "string" ? value : "")}
+                        error={errors.countryCode ?? ""} required disabled={adding || updating} />
                 ) : (
                     <InputField key={field.key} label={field.label} value={form[field.key]} onChange={handleChange(field.key)}
                         error={errors[field.key] ?? ""} required={"required" in field && field.required}

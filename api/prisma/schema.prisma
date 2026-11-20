@@ -123,6 +123,7 @@ model Customer {
   deletedAt    DateTime?
   customerOtps CustomerOtp[]
   addresses    CustomerAddress[]
+  sessionVersion Int         @default(0) @map("session_version")
 
   @@map("customers")
 }
@@ -163,5 +164,6 @@ model CustomerOtp {
 
   @@index([customerId])
   @@index([type])
+  @@index([type, otp])
   @@map("customer_otps")
 }
