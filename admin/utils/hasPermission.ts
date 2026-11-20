@@ -16,6 +16,13 @@ export const PERMISSIONS = {
         LOGIN_AS: "login-as-another-admin",
     },
 
+    CUSTOMER: {
+        VIEW: "list-customers",
+        ADD: "add-customers",
+        EDIT: "edit-customers",
+        DELETE: "delete-customers",
+    },
+
     GENERAL_SETTINGS: {
         VIEW: "list-general-settings",
         EDIT: "edit-general-settings",
@@ -144,6 +151,7 @@ export type Permission =
     | typeof PERMISSIONS.NO_PERMISSION
     | (typeof PERMISSIONS.ROLE)[keyof typeof PERMISSIONS.ROLE]
     | (typeof PERMISSIONS.ADMIN)[keyof typeof PERMISSIONS.ADMIN]
+    | (typeof PERMISSIONS.CUSTOMER)[keyof typeof PERMISSIONS.CUSTOMER]
     | (typeof PERMISSIONS.GENERAL_SETTINGS)[keyof typeof PERMISSIONS.GENERAL_SETTINGS]
     | (typeof PERMISSIONS.AGE_GROUP)[keyof typeof PERMISSIONS.AGE_GROUP]
     | (typeof PERMISSIONS.GENDER)[keyof typeof PERMISSIONS.GENDER]

@@ -41,3 +41,11 @@ After switching to `phase-1`, run `npm run db:deploy` from `api/` and restart th
 Sign in as a Super Admin and open **Admins**. Create a test admin with a password of at least 12 characters, assign a role, then edit and deactivate the account. An inactive account cannot sign in or use its current session. Reactivate the account to allow sign-in again.
 
 The `list-admins`, `add-admins`, and `edit-admins` permissions control staff access. A Super Admin manages role definitions and assignments. Staff account creation, updates, activation and deactivation are recorded in `admin_activity_logs`.
+
+## Phase 2 staff customer management
+
+On `phase-2`, run `npm run db:deploy` and `npm run seed` from `api/`, then restart the API and admin app. Existing databases need unique customer emails of at most 254 characters before applying the migration.
+
+Open **Customers** as a Super Admin, or assign the relevant customer permissions from **Roles**. Add a customer, then open their Edit page to manage named addresses. The first address is the default. Making another address the default switches the existing flag. Deleting the default promotes the newest remaining address.
+
+Customer sign-in, email verification, and the self-service address book are separate storefront work. Staff-created customers start unverified.

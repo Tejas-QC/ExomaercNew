@@ -21,6 +21,7 @@ async function main() {
     const permissions = [
         "List Roles", "Add Roles", "Edit Roles", "Delete Roles",
         "List Admins", "Add Admins", "Edit Admins", "Delete Admins", "Login as Another Admin",
+        "List Customers", "Add Customers", "Edit Customers", "Delete Customers",
         "List General Settings", "Edit General Settings",
         "List Products", "Add Products", "Edit Products", "Delete Products",
         "List Categories", "Add Categories", "Edit Categories", "Delete Categories",
