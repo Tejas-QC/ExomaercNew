@@ -1,4 +1,4 @@
-import { checkPermission } from "../../middleware/permissionMiddleware.js";
+import { GraphQLError } from "graphql";
 import adminAuthService from "../../services/adminAuthService.js";
 
 const adminAuthResolver = {
@@ -64,6 +64,9 @@ const adminAuthResolver = {
             },
             context: any
         ) => {
+            if (!context.admin) {
+                throw new GraphQLError("Unauthorized", { extensions: { code: "UNAUTHENTICATED" } });
+            }
             return adminAuthService.updateProfile(context.admin.id, args);
         },
 
@@ -88,6 +91,9 @@ const adminAuthResolver = {
             },
             context: any
         ) => {
+            if (!context.admin) {
+                throw new GraphQLError("Unauthorized", { extensions: { code: "UNAUTHENTICATED" } });
+            }
             return adminAuthService.changePassword(context.admin.id, args);
         },
 

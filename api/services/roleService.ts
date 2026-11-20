@@ -198,6 +198,10 @@ class RoleService {
             strict: true,
         });
 
+        if (slug === "super-admin") {
+            throw new Error("Super Admin is a reserved role.");
+        }
+
         const role = await prisma.role.update({
             where: {
                 id: Number(id),

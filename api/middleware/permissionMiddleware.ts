@@ -33,3 +33,9 @@ export const checkPermission = (...permissions: string[]) => (resolver: Function
         return resolver(parent, args, context, info);
     };
 };
+/** Restricts changes to the role definitions and role assignments to Super Admins. */
+export function requireSuperAdmin(admin: { isSuperAdmin: boolean }) {
+    if (!admin.isSuperAdmin) {
+        throw new GraphQLError("Only a Super Admin can manage roles.", { extensions: { code: "FORBIDDEN" } });
+    }
+}

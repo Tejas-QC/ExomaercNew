@@ -48,7 +48,7 @@ export default function TextareaField({
                     rows={rows}
                     readOnly={readOnly}
                     disabled={disabled}
-                    className={` w-full mt-1 bg-white text-sm rounded-md px-3 py-2 resize-none ${rightIcon ? "pr-10" : ""} ${error ? "border-red-600 border-2" : "border-[#dedede] focus:border-primary focus:shadow-[0_0_0_1px_#2c5c4f]"} ${readOnly ? "bg-gray-100 cursor-not-allowed" : ""} border focus:outline-none `}
+                    className={` w-full mt-1 bg-white text-sm rounded-md px-3 py-2 resize-none ${rightIcon ? "pr-10" : ""} ${error ? "border-red-600 border-2" : "border-input focus:border-brand-blue-dark focus:ring-1 focus:ring-brand-blue-dark"} ${readOnly ? "bg-gray-100 cursor-not-allowed" : ""} border focus:outline-none `}
                 />
 
                 {rightIcon && (

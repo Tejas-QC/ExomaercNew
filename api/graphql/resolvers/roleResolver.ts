@@ -1,5 +1,5 @@
 import { GraphQLResolveInfo } from "graphql";
-import { checkPermission } from "../../middleware/permissionMiddleware.js";
+import { checkPermission, requireSuperAdmin } from "../../middleware/permissionMiddleware.js";
 import roleService from "../../services/roleService.js";
 import {
     GetRoleArgs,
@@ -23,19 +23,22 @@ const roleResolver = {
 
     Mutation: {
         createRole: checkPermission("add-roles")(
-            (_: unknown, args: CreateRoleArgs, __: unknown, info: GraphQLResolveInfo) => {
+            (_: unknown, args: CreateRoleArgs, context: { admin: { isSuperAdmin: boolean } }, info: GraphQLResolveInfo) => {
+                requireSuperAdmin(context.admin);
                 return roleService.createRole(args, info);
             }
         ),
 
         updateRole: checkPermission("edit-roles")(
-            (_: unknown, args: UpdateRoleArgs, __: unknown, info: GraphQLResolveInfo) => {
+            (_: unknown, args: UpdateRoleArgs, context: { admin: { isSuperAdmin: boolean } }, info: GraphQLResolveInfo) => {
+                requireSuperAdmin(context.admin);
                 return roleService.updateRole(args, info);
             }
         ),
 
         deleteRole: checkPermission("delete-roles")(
-            (_: unknown, args: DeleteRoleArgs) => {
+            (_: unknown, args: DeleteRoleArgs, context: { admin: { isSuperAdmin: boolean } }) => {
+                requireSuperAdmin(context.admin);
                 return roleService.deleteRole(args);
             }
         ),
