@@ -126,6 +126,16 @@ async function writeStaff<T>(operation: (tx: Transaction) => Promise<T>): Promis
 }
 
 export const adminService = {
+    async getForEdit(actorId: number, id: number) {
+        await authorize(prisma, actorId, "edit-admins", id);
+        const staff = await prisma.admin.findFirst({
+            where: { id, deletedAt: null },
+            select: staffFields,
+        });
+        if (!staff) badInput("Admin user not found.");
+        return staffResult(staff);
+    },
+
     async list(search: string, first: number, after?: number | null) {
         const term = search.trim().slice(0, 254);
         const size = Math.min(Math.max(first, 1), 100);

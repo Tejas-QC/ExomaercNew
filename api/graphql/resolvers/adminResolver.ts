@@ -10,6 +10,10 @@ const adminResolver = {
             (_: unknown, args: { search: string; first: number; after?: number }) =>
                 adminService.list(args.search, args.first, args.after),
         ),
+        getAdminForEdit: checkPermission("edit-admins")(
+            (_: unknown, { id }: { id: number }, context: AdminContext) =>
+                adminService.getForEdit(context.admin.id, id),
+        ),
         getAssignableAdminRoles: checkPermission("add-admins", "edit-admins")(
             (_: unknown, __: unknown, context: AdminContext) => {
                 requireSuperAdmin(context.admin);

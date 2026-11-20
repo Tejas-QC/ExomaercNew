@@ -36,6 +36,7 @@ const adminSchema = `#graphql
 
     extend type Query {
         getAdmins(search: String! = "", first: Int! = 20, after: Int): StaffConnection!
+        getAdminForEdit(id: Int!): StaffAdmin!
         getAssignableAdminRoles: [StaffRole!]!
     }
 

@@ -21,6 +21,13 @@ export const GET_ADMINS = gql`
     ${STAFF_FIELDS}
 `;
 
+export const GET_ADMIN_FOR_EDIT = gql`
+    query GetAdminForEdit($id: Int!) {
+        getAdminForEdit(id: $id) { ...StaffFields }
+    }
+    ${STAFF_FIELDS}
+`;
+
 export const GET_ASSIGNABLE_ROLES = gql`
     query GetAssignableAdminRoles {
         getAssignableAdminRoles { id slug name }
