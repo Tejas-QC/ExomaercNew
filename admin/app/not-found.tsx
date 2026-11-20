@@ -121,7 +121,8 @@ export default function NotFound() {
 
                         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                             <Button
-                                asChild
+                                nativeButton={false}
+                                render={<Link href="/" />}
                                 className="
                                     h-11
                                     min-w-[170px]
@@ -143,17 +144,13 @@ export default function NotFound() {
                                     hover:shadow-[0_10px_28px_rgba(0,102,214,0.35)]
                                 "
                             >
-                                <Link
-                                    href="/"
-                                    className="flex items-center justify-center gap-2"
-                                >
-                                    <Home className="h-4 w-4" />
-                                    <span>Go to dashboard</span>
-                                </Link>
+                                <Home className="h-4 w-4" />
+                                <span>Go to dashboard</span>
                             </Button>
 
                             <Button
-                                asChild
+                                nativeButton={false}
+                                render={<Link href="/login" />}
                                 variant="outline"
                                 className="
                                     h-11
@@ -173,13 +170,8 @@ export default function NotFound() {
                                     hover:text-white
                                 "
                             >
-                                <Link
-                                    href="/login"
-                                    className="flex items-center justify-center gap-2"
-                                >
-                                    <span>Sign in</span>
-                                    <ArrowRight className="h-4 w-4" />
-                                </Link>
+                                <span>Sign in</span>
+                                <ArrowRight className="h-4 w-4" />
                             </Button>
                         </div>
 

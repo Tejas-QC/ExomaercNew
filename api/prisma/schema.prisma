@@ -97,6 +97,7 @@ enum OtpType {
 }
 
 model Customer {
+  verified     Boolean       @default(false)
   id           Int           @id @default(autoincrement())
   firstName    String        @map("first_name") @db.Text
   lastName     String        @map("last_name") @db.Text

@@ -27,7 +27,7 @@ async function main() {
         "List Attributes", "Add Attributes", "Edit Attributes", "Delete Attributes",
     ];
 
-    const permissionRecords = await Promise.all(
+    await Promise.all(
         permissions.map((permission) =>
             prisma.permission.upsert({
                 where: {
@@ -46,37 +46,29 @@ async function main() {
         ),
     );
 
-    const email = "superadmin@gmail.com";
-    const firstName = "Super";
-    const lastName = "Admin";
-    const password = await bcrypt.hash("Admin@123!@#", 10);
+    const email = process.env.SEED_ADMIN_EMAIL?.trim();
+
+    if (!email) {
+        console.log("Roles and permissions seeded. Set SEED_ADMIN_EMAIL to bootstrap an admin.");
+        return;
+    }
 
     let admin = await prisma.admin.findFirst({
-        where: {
-            email: email,
-            deletedAt: null,
-        },
+        where: { email, deletedAt: null },
     });
 
     if (!admin) {
+        const password = process.env.SEED_ADMIN_PASSWORD;
+        if (!password || password.length < 12) {
+            throw new Error("Set SEED_ADMIN_PASSWORD to at least 12 characters to create the admin.");
+        }
+
         admin = await prisma.admin.create({
             data: {
-                firstName: firstName,
-                lastName: lastName,
-                email: email,
-                password,
-            },
-        });
-    } else {
-        admin = await prisma.admin.update({
-            where: {
-                id: admin.id,
-            },
-            data: {
-                firstName: firstName,
-                lastName: lastName,
-                email: email,
-                password,
+                firstName: "Super",
+                lastName: "Admin",
+                email,
+                password: await bcrypt.hash(password, 12),
             },
         });
     }
@@ -98,7 +90,6 @@ async function main() {
     console.log("✅ Super Admin role ensured.");
     console.log("✅ Permissions ensured.");
     console.log("✅ Super Admin user ensured.");
-    console.log("✅ Role permissions ensured.");
     console.log("✅ Admin role assignment ensured.");
 }
 

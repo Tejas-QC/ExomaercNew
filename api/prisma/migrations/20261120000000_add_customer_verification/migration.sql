@@ -1,0 +1,1 @@
+ALTER TABLE `customers` ADD COLUMN `verified` BOOLEAN NOT NULL DEFAULT false;
