@@ -43,6 +43,7 @@ const adminSchema = `#graphql
     extend type Mutation {
         createAdmin(input: CreateStaffInput!): StaffAdmin!
         updateAdmin(id: Int!, input: UpdateStaffInput!): StaffAdmin!
+        deleteAdmin(id: Int!): Boolean!
         setAdminActive(id: Int!, isActive: Boolean!): StaffAdmin!
     }
 `;

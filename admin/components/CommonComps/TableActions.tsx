@@ -63,6 +63,7 @@ export default function TableActions({
                         size="icon"
                         className="size-8.5"
                         onClick={onDelete}
+                        disabled={disabled}
                     >
                         <Trash2 className="h-4 w-4" />
                         <span className="sr-only">Delete</span>

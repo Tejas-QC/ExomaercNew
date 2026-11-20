@@ -33,6 +33,10 @@ const adminResolver = {
             (_: unknown, args: { id: number; input: Parameters<typeof adminService.update>[2] }, context: AdminContext) =>
                 adminService.update(context.admin.id, args.id, args.input),
         ),
+        deleteAdmin: checkPermission("delete-admins")(
+            (_: unknown, { id }: { id: number }, context: AdminContext) =>
+                adminService.remove(context.admin.id, id),
+        ),
         setAdminActive: checkPermission("edit-admins")(
             (_: unknown, args: { id: number; isActive: boolean }, context: AdminContext) =>
                 adminService.setActive(context.admin.id, args.id, args.isActive),

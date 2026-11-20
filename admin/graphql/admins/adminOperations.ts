@@ -51,3 +51,9 @@ export const SET_ADMIN_ACTIVE = gql`
         setAdminActive(id: $id, isActive: $isActive) { id }
     }
 `;
+
+export const DELETE_ADMIN = gql`
+    mutation DeleteAdmin($id: Int!) {
+        deleteAdmin(id: $id)
+    }
+`;

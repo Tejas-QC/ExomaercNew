@@ -10,7 +10,8 @@ import DataTable from "@/components/CommonComps/DataTable";
 import TableActions from "@/components/CommonComps/TableActions";
 import TooltipWithContent from "@/components/CommonComps/TooltipWithContent";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
-import { GET_ADMINS, SET_ADMIN_ACTIVE } from "@/graphql/admins/adminOperations";
+import DeleteAlertModal from "@/components/Modals/DeleteAlertModal";
+import { DELETE_ADMIN, GET_ADMINS, SET_ADMIN_ACTIVE } from "@/graphql/admins/adminOperations";
 import { usePermissionGuard } from "@/hooks/usePermissionGuard";
 import { getGraphQLError } from "@/utils/graphqlError";
 import { hasPermission, PERMISSIONS } from "@/utils/hasPermission";
@@ -24,6 +25,7 @@ export default function AdminsPage() {
     const canView = !isLoading && hasPermission(user, PERMISSIONS.ADMIN.VIEW);
     const canAdd = hasPermission(user, PERMISSIONS.ADMIN.ADD);
     const canEdit = hasPermission(user, PERMISSIONS.ADMIN.EDIT);
+    const canDelete = hasPermission(user, PERMISSIONS.ADMIN.DELETE);
 
     const [search, setSearch] = useState("");
     const { pagination, cursors, resetPagination, handlePaginationChange } = useCursorPagination();
@@ -35,6 +37,7 @@ export default function AdminsPage() {
     const [actionError, setActionError] = useState("");
     const [busy, setBusy] = useState(false);
     const [statusTarget, setStatusTarget] = useState<Staff | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<Staff | null>(null);
 
     const staff = useQuery<StaffQuery>(GET_ADMINS, {
         skip: !canView,
@@ -42,6 +45,7 @@ export default function AdminsPage() {
         fetchPolicy: "no-cache",
     });
     const [setAdminActive] = useMutation(SET_ADMIN_ACTIVE);
+    const [deleteAdmin] = useMutation(DELETE_ADMIN);
 
     async function changeStatus() {
         if (!statusTarget || busy) return;
@@ -63,6 +67,26 @@ export default function AdminsPage() {
     if (!canView) return null;
     const rows = staff.data?.getAdmins.data ?? [];
     const pageInfo = staff.data?.getAdmins.pageInfo;
+    async function removeAdmin(id: number) {
+        if (busy) return;
+        setBusy(true);
+        setActionError("");
+        setNotice("");
+        try {
+            await deleteAdmin({ variables: { id } });
+            setNotice("Admin deleted.");
+            if (rows.length === 1 && pagination.pageIndex > 0) {
+                resetPagination();
+            } else {
+                await staff.refetch();
+            }
+        } catch (error) {
+            setActionError(getGraphQLError(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
     const columns: ColumnDef<Staff>[] = [
         {
             id: "rowNumber",
@@ -97,7 +121,9 @@ export default function AdminsPage() {
                 const admin = row.original;
                 const isOwnAccount = String(admin.id) === String(user?.id);
                 const isProtected = admin.roles.some((role) => role.slug === "super-admin");
-                if (!canEdit || (isProtected && !isOwnAccount)) {
+                const showEdit = canEdit && (!isProtected || isOwnAccount);
+                const showDelete = canDelete && !isProtected && !isOwnAccount;
+                if (!showEdit && !showDelete) {
                     return null;
                 }
 
@@ -106,11 +132,16 @@ export default function AdminsPage() {
 
                 return (
                     <TableActions
-                        showDelete={false}
+                        showEdit={showEdit}
+                        showDelete={showDelete}
+                        onDelete={() => {
+                            setStatusTarget(null);
+                            setDeleteTarget(admin);
+                        }}
                         disabled={busy}
                         editHref={`/admins/${admin.id}`}
                     >
-                        {!isOwnAccount && (
+                        {showEdit && !isOwnAccount && (
                             <TooltipWithContent content={statusLabel}>
                                 <Button
                                     type="button"
@@ -163,6 +194,16 @@ export default function AdminsPage() {
                     onSearchChange={handleSearchChange}
                 />
             </div>
+            {deleteTarget && (
+                <DeleteAlertModal
+                    isOpen
+                    itemId={deleteTarget.id}
+                    name={`Admin ${deleteTarget.email}`}
+                    loadingDelete={busy}
+                    onClose={() => setDeleteTarget(null)}
+                    onConfirm={removeAdmin}
+                />
+            )}
         </section>
     );
 }

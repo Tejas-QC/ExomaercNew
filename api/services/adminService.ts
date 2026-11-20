@@ -205,6 +205,23 @@ export const adminService = {
         });
     },
 
+    /** Removes access and keeps the admin record for audit history. */
+    async remove(actorId: number, id: number) {
+        return writeStaff(async (tx) => {
+            const { targetIsSuper } = await authorize(tx, actorId, "delete-admins", id);
+            if (targetIsSuper) forbidden("Super Admin accounts cannot be deleted.");
+            if (actorId === id) forbidden("You cannot delete your own account.");
+
+            await tx.admin.update({
+                where: { id },
+                data: { deletedAt: new Date(), isActive: false },
+                select: { id: true },
+            });
+            await tx.adminActivityLog.create({ data: { actorId, targetId: id, action: "ADMIN_DELETED" } });
+            return true;
+        });
+    },
+
     async setActive(actorId: number, id: number, isActive: boolean) {
         return writeStaff(async (tx) => {
             const { target } = await authorize(tx, actorId, "edit-admins", id);
