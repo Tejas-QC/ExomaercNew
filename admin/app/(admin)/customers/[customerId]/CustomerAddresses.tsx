@@ -5,11 +5,13 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import FormActions from "@/components/CommonComps/FormActions";
 import InputField from "@/components/CommonComps/InputField";
+import SelectField from "@/components/CommonComps/SelectField";
 import DeleteAlertModal from "@/components/Modals/DeleteAlertModal";
 import { Button } from "@/components/ui/button";
 import { ADD_CUSTOMER_ADDRESS, DELETE_CUSTOMER_ADDRESS, MAKE_DEFAULT_ADDRESS, UPDATE_CUSTOMER_ADDRESS } from "@/graphql/customers/customerOperations";
 import { useFormHandler } from "@/hooks/useFormHandler";
 import { getGraphQLError } from "@/utils/graphqlError";
+import { phoneCodeOptions } from "@/utils/phoneCodeOptions";
 
 const addressFields = [
     { key: "addressName", label: "Address Name", required: true, placeholder: "Home or Office" },
@@ -144,7 +146,12 @@ function AddressForm({ customerId, address, onCancel, onSave }: {
         <form onSubmit={save} className="rounded-md border p-4">
             <h3 className="mb-4 font-semibold">{address ? "Edit Address" : "Add Address"}</h3>
             <div className="grid gap-5 md:grid-cols-2">
-                {addressFields.map((field) => (
+                {addressFields.map((field) => field.key === "phoneCode" ? (
+                    <SelectField key={field.key} label={field.label} placeholder="Select dialing code"
+                        value={form.phoneCode || null} options={phoneCodeOptions(form.phoneCode)}
+                        onChange={(value) => handleChange("phoneCode")(typeof value === "string" ? value : "")}
+                        disabled={adding || updating} />
+                ) : (
                     <InputField key={field.key} label={field.label} value={form[field.key]} onChange={handleChange(field.key)}
                         error={errors[field.key] ?? ""} required={"required" in field && field.required}
                         placeholder={"placeholder" in field ? field.placeholder : undefined} />

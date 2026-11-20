@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import { GraphQLError } from "graphql";
 import type { Prisma } from "../generated/prisma/client.js";
 import prisma from "../lib/prisma.js";
+import storageService, { type ImageUpload } from "./storageService.js";
 
 const customerFields = {
     id: true, firstName: true, lastName: true, email: true,
@@ -14,6 +15,7 @@ export interface CustomerInput {
     email: string;
     phoneCode?: string | null;
     phone?: string | null;
+    profileImage?: ImageUpload | null;
 }
 
 export interface AddressInput {
@@ -89,6 +91,15 @@ function customerError(error: unknown): never {
     throw error;
 }
 
+async function cleanCustomerImage(key: string | null | undefined) {
+    if (!key || !/^customer-profile-images\/[0-9a-f-]+\.(jpg|png|webp)$/.test(key)) return;
+    try {
+        await storageService.deleteFile(key);
+    } catch (error) {
+        console.error("Could not clean up a customer profile image.", error);
+    }
+}
+
 /** Serializes address changes for the same customer to keep the default unique. */
 async function writeAddress<T>(customerId: number, operation: (tx: Prisma.TransactionClient) => Promise<T>) {
     try {
@@ -144,31 +155,47 @@ export const customerService = {
         if (input.password.length < 12 || Buffer.byteLength(input.password, "utf8") > 72) {
             invalid("Use a password of at least 12 characters and at most 72 bytes.");
         }
+        const password = await bcrypt.hash(input.password, 12);
+        const imageKey = input.profileImage ? await storageService.uploadCustomerProfileImage(input.profileImage) : null;
         try {
             return await prisma.customer.create({
-                data: { ...data, password: await bcrypt.hash(input.password, 12) },
+                data: { ...data, password, profileImage: imageKey },
                 select: customerFields,
             });
         } catch (error) {
+            await cleanCustomerImage(imageKey);
             customerError(error);
         }
     },
 
     async update(id: number, input: CustomerInput) {
         const data = profile(input);
+        const imageKey = input.profileImage ? await storageService.uploadCustomerProfileImage(input.profileImage) : null;
+        let result;
         try {
-            return await prisma.$transaction(async (tx) => {
-                const existing = await tx.customer.findFirst({ where: { id, deletedAt: null }, select: { email: true } });
-                if (!existing) invalid("Customer not found.");
-                return tx.customer.update({
+            result = await prisma.$transaction(async (tx) => {
+                const existing = await tx.customer.findFirst({
                     where: { id, deletedAt: null },
-                    data: { ...data, ...(data.email !== existing.email ? { verified: false } : {}) },
+                    select: { email: true, profileImage: true },
+                });
+                if (!existing) invalid("Customer not found.");
+                const updated = await tx.customer.update({
+                    where: { id, deletedAt: null },
+                    data: {
+                        ...data,
+                        ...(data.email !== existing.email ? { verified: false } : {}),
+                        ...(imageKey ? { profileImage: imageKey } : {}),
+                    },
                     select: customerFields,
                 });
+                return { updated, previousImage: existing.profileImage };
             }, { isolationLevel: "Serializable" });
         } catch (error) {
+            await cleanCustomerImage(imageKey);
             customerError(error);
         }
+        if (imageKey) await cleanCustomerImage(result.previousImage);
+        return result.updated;
     },
 
     async setActive(id: number, isActive: boolean) {

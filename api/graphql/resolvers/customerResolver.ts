@@ -1,8 +1,10 @@
+import storageService from "../../services/storageService.js";
 import { checkPermission } from "../../middleware/permissionMiddleware.js";
 import { customerService, type AddressInput, type CustomerInput } from "../../services/customerService.js";
 
 const customerResolver = {
     CustomerAccount: {
+        profileImage: (customer: { profileImage?: string | null }) => storageService.getFileUrl(customer.profileImage),
         addresses: (customer: { addresses?: unknown[] }) => customer.addresses ?? [],
     },
     Query: {

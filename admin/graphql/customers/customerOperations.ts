@@ -20,6 +20,7 @@ export const GET_CUSTOMER_FOR_EDIT = gql`
     query GetCustomerForEdit($id: Int!) {
         getCustomerForEdit(id: $id) {
             ...CustomerFields
+            profileImage
             addresses {
                 id addressName firstName lastName companyName addressLine1 addressLine2
                 city state postalCode countryCode phoneCode phone isDefault

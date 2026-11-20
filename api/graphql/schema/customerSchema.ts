@@ -40,6 +40,7 @@ const customerSchema = `#graphql
         email: String!
         phoneCode: String
         phone: String
+        profileImage: Upload
         password: String!
     }
 
@@ -49,6 +50,7 @@ const customerSchema = `#graphql
         email: String!
         phoneCode: String
         phone: String
+        profileImage: Upload
     }
 
     input CustomerAddressInput {

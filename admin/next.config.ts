@@ -8,14 +8,14 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
-      {
+      ...["/images/**", "/uploads/customer-profile-images/**"].map((pathname) => ({
         protocol: process.env.NEXT_PUBLIC_IMG_PROTOCOL as "http" | "https",
         hostname: process.env.NEXT_PUBLIC_IMG_HOST!,
         ...(process.env.NEXT_PUBLIC_IMG_PORT
           ? { port: process.env.NEXT_PUBLIC_IMG_PORT }
           : {}),
-        pathname: "/images/**",
-      },
+        pathname,
+      })),
       {
         protocol: "https",
         hostname: "pvsaycvaffsobhrsduvh.supabase.co",
