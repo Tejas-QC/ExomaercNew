@@ -12,8 +12,8 @@ const STAFF_FIELDS = gql`
 `;
 
 export const GET_ADMINS = gql`
-    query GetAdmins($search: String!, $after: Int) {
-        getAdmins(search: $search, after: $after) {
+    query GetAdmins($search: String!, $first: Int!, $after: Int) {
+        getAdmins(search: $search, first: $first, after: $after) {
             data { ...StaffFields }
             pageInfo { hasNextPage endCursor }
         }

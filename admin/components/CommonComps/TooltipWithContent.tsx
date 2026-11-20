@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import {
     Tooltip,
     TooltipContent,
@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/tooltip";
 
 interface TooltipWithContentProps {
-    children: ReactNode;
+    children: ReactElement;
     content: ReactNode;
     side?: "top" | "right" | "bottom" | "left";
     align?: "start" | "center" | "end";
@@ -22,9 +22,7 @@ export default function TooltipWithContent({
     return (
         <TooltipProvider>
             <Tooltip>
-                <TooltipTrigger>
-                    {children}
-                </TooltipTrigger>
+                <TooltipTrigger render={children} />
 
                 <TooltipContent side={side} align={align}>
                     {content}

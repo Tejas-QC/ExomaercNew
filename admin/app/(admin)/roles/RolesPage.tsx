@@ -1,8 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useCallback, useMemo, useState } from "react";
+import AdminListHeader from "@/components/CommonComps/AdminListHeader";
 import DataTable, { type SortingState } from "@/components/CommonComps/DataTable";
 import { GET_ROLES } from "@/graphql/roles/rolesQueries";
 import { DELETE_ROLE } from "@/graphql/roles/rolesMutations";
@@ -16,7 +15,6 @@ import { PERMISSIONS } from "@/utils/hasPermission";
 import TableActions from "@/components/CommonComps/TableActions";
 import { usePermissionGuard } from "@/hooks/usePermissionGuard";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
-import Link from "next/link";
 import { getGraphQLError } from "@/utils/graphqlError";
 
 interface Permission {
@@ -70,6 +68,11 @@ export default function RolesPage() {
         },
         fetchPolicy: "cache-and-network",
     });
+
+    const handleSearchChange = useCallback((value: string) => {
+        setSearch(value);
+        resetPagination();
+    }, [resetPagination]);
 
     const roles: Role[] = data?.getRoles?.data ?? [];
     const pageInfo = data?.getRoles?.pageInfo;
@@ -136,26 +139,11 @@ export default function RolesPage() {
 
     return (
         <section className="space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        Roles
-                    </h1>
-
-                    <p className="mt-1 text-sm text-brand-text-subtle">
-                        Manage roles and permissions for your administration.
-                    </p>
-                </div>
-
-                {user?.isSuperAdmin === true && (
-                    <Link href="/roles/add">
-                        <Button className=" h-10 rounded-lg bg-brand-blue px-4 text-smfont-medium text-white shadow-sm transition-all hover:bg-brand-blue-dark hover:shadow-md focus-visible:ring-2 focus-visible:ring-brand-blue/30">
-                            <Plus className="mr-1.5 h-4 w-4" />
-                            Add Role
-                        </Button>
-                    </Link>
-                )}
-            </div>
+            <AdminListHeader
+                title="Roles"
+                description="Manage roles and permissions for your administration."
+                addAction={user?.isSuperAdmin ? { label: "Add Role", href: "/roles/add" } : undefined}
+            />
 
             <div className="overflow-hidden rounded-xl bg-[#e6ebf5] shadow-sm">
                 <DataTable
@@ -175,10 +163,7 @@ export default function RolesPage() {
                         resetPagination();
                     }}
                     SearchOption
-                    onSearchChange={(value) => {
-                        setSearch(value);
-                        resetPagination();
-                    }}
+                    onSearchChange={handleSearchChange}
                 />
             </div>
 

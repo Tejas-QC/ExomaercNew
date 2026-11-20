@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 interface PageInfo {
     hasNextPage?: boolean;
@@ -13,10 +13,10 @@ export function useCursorPagination(defaultPageSize = 10) {
 
     const [cursors, setCursors] = useState<(number | null)[]>([null]);
 
-    const resetPagination = () => {
+    const resetPagination = useCallback(() => {
         setPagination((prev) => ({ ...prev, pageIndex: 0 }));
         setCursors([null]);
-    };
+    }, []);
 
     const handlePaginationChange = (
         nextPagination: typeof pagination,

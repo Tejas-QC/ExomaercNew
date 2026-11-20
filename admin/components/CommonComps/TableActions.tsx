@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,8 @@ interface TableActionsProps {
     onDelete?: () => void;
     showEdit?: boolean;
     showDelete?: boolean;
+    disabled?: boolean;
+    children?: ReactNode;
 }
 
 export default function TableActions({
@@ -19,6 +22,8 @@ export default function TableActions({
     onDelete,
     showEdit = true,
     showDelete = true,
+    disabled = false,
+    children,
 }: TableActionsProps) {
 
     return (
@@ -26,22 +31,23 @@ export default function TableActions({
             {showEdit && (
                 <TooltipWithContent content="Edit">
                     {editHref ? (
-                        <Link href={editHref}>
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                className="size-8"
-                            >
-                                <Pencil className="h-4 w-4" />
-                                <span className="sr-only">Edit</span>
-                            </Button>
-                        </Link>
+                        <Button
+                            nativeButton={false}
+                            render={<Link href={editHref} />}
+                            variant="outline"
+                            size="icon"
+                            className="size-8"
+                        >
+                            <Pencil className="h-4 w-4" />
+                            <span className="sr-only">Edit</span>
+                        </Button>
                     ) : (
                         <Button
                             variant="outline"
                             size="icon"
                             className="size-8"
                             onClick={onEdit}
+                            disabled={disabled}
                         >
                             <Pencil className="h-4 w-4" />
                             <span className="sr-only">Edit</span>
@@ -63,6 +69,7 @@ export default function TableActions({
                     </Button>
                 </TooltipWithContent>
             )}
+            {children}
         </div>
     );
 }

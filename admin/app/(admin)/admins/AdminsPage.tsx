@@ -1,9 +1,17 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { ColumnDef } from "@tanstack/react-table";
+import { CircleCheck, CircleX } from "lucide-react";
+import AdminListHeader from "@/components/CommonComps/AdminListHeader";
+import DataTable from "@/components/CommonComps/DataTable";
+import FormActions from "@/components/CommonComps/FormActions";
+import TableActions from "@/components/CommonComps/TableActions";
+import TooltipWithContent from "@/components/CommonComps/TooltipWithContent";
+import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { CREATE_ADMIN, GET_ADMINS, GET_ASSIGNABLE_ROLES, SET_ADMIN_ACTIVE, UPDATE_ADMIN } from "@/graphql/admins/adminOperations";
 import { usePermissionGuard } from "@/hooks/usePermissionGuard";
 import { getGraphQLError } from "@/utils/graphqlError";
@@ -24,7 +32,11 @@ export default function AdminsPage() {
 
     const [form, setForm] = useState<Form | null>(null);
     const [search, setSearch] = useState("");
-    const [cursors, setCursors] = useState<(number | null)[]>([null]);
+    const { pagination, cursors, resetPagination, handlePaginationChange } = useCursorPagination();
+    const handleSearchChange = useCallback((value: string) => {
+        setSearch(value);
+        resetPagination();
+    }, [resetPagination]);
     const [notice, setNotice] = useState("");
     const [actionError, setActionError] = useState("");
     const [busy, setBusy] = useState(false);
@@ -32,7 +44,7 @@ export default function AdminsPage() {
 
     const staff = useQuery<StaffQuery>(GET_ADMINS, {
         skip: !canView,
-        variables: { search, after: cursors.at(-1) },
+        variables: { search, first: pagination.pageSize, after: cursors[pagination.pageIndex] ?? null },
         fetchPolicy: "no-cache",
     });
     const roles = useQuery<{ getAssignableAdminRoles: Role[] }>(GET_ASSIGNABLE_ROLES, {
@@ -88,18 +100,96 @@ export default function AdminsPage() {
     if (!canView) return null;
     const rows = staff.data?.getAdmins.data ?? [];
     const pageInfo = staff.data?.getAdmins.pageInfo;
-    const nextCursor = pageInfo?.endCursor;
+    const columns: ColumnDef<Staff>[] = [
+        {
+            id: "rowNumber",
+            header: "#",
+            enableSorting: false,
+            cell: ({ row }) => pagination.pageIndex * pagination.pageSize + row.index + 1,
+        },
+        {
+            id: "name",
+            header: "Name",
+            enableSorting: false,
+            cell: ({ row }) => `${row.original.firstName} ${row.original.lastName}`,
+        },
+        { accessorKey: "email", header: "Email", enableSorting: false },
+        {
+            id: "roles",
+            header: "Roles",
+            enableSorting: false,
+            cell: ({ row }) => row.original.roles.map((role) => role.name).join(", ") || "None",
+        },
+        {
+            id: "status",
+            header: "Status",
+            enableSorting: false,
+            cell: ({ row }) => row.original.isActive ? "Active" : "Inactive",
+        },
+        {
+            id: "actions",
+            header: "Actions",
+            enableSorting: false,
+            cell: ({ row }) => {
+                const admin = row.original;
+                if (!canEdit || (!isSuperAdmin && admin.roles.some((role) => role.slug === "super-admin"))) {
+                    return null;
+                }
+
+                const statusLabel = admin.isActive ? "Deactivate" : "Activate";
+                const StatusIcon = admin.isActive ? CircleX : CircleCheck;
+
+                return (
+                    <TableActions
+                        showDelete={false}
+                        disabled={busy}
+                        onEdit={() => {
+                            setStatusTarget(null);
+                            setForm({ ...admin, roleIds: admin.roles.map((role) => role.id) });
+                        }}
+                    >
+                        {String(admin.id) !== String(user?.id) && (
+                            <TooltipWithContent content={statusLabel}>
+                                <Button
+                                    type="button"
+                                    size="icon"
+                                    variant={admin.isActive ? "destructive" : "outline"}
+                                    className="size-8"
+                                    disabled={busy}
+                                    aria-label={statusLabel}
+                                    onClick={() => {
+                                        setForm(null);
+                                        setStatusTarget(admin);
+                                    }}
+                                >
+                                    <StatusIcon aria-hidden="true" className="h-4 w-4" />
+                                </Button>
+                            </TooltipWithContent>
+                        )}
+                    </TableActions>
+                );
+            },
+        },
+    ];
 
     return (
         <section className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-2xl font-semibold">Admins</h1>
-                {canAdd && <Button disabled={busy} onClick={() => { setStatusTarget(null); setForm(emptyForm); }}>Add admin</Button>}
-            </div>
+            <AdminListHeader
+                title="Admins"
+                description="Manage admin accounts, roles, and access."
+                addAction={canAdd ? {
+                    label: "Add Admin",
+                    onClick: () => {
+                        setStatusTarget(null);
+                        setForm(emptyForm);
+                    },
+                    disabled: busy,
+                } : undefined}
+            />
             {notice && <p role="status">{notice}</p>}
             {actionError && <p role="alert" className="text-red-600">{actionError}</p>}
             {form && (
-                <form key={form.id ?? "new"} onSubmit={save} className="max-w-xl space-y-4 rounded-xl border p-5">
+                <form key={form.id ?? "new"} onSubmit={save} className="max-w-xl space-y-4 rounded-md border bg-white p-5 shadow-sm">
                     <h2 className="text-lg font-semibold">{form.id == null ? "Add admin" : "Edit admin"}</h2>
                     <label className="block space-y-1">First name
                         <Input required maxLength={100} value={form.firstName} onChange={(event) => setForm({ ...form, firstName: event.target.value })} />
@@ -122,7 +212,7 @@ export default function AdminsPage() {
                             {roles.error && <p role="alert">{getGraphQLError(roles.error)}</p>}
                             {roles.data?.getAssignableAdminRoles.map((role) => (
                                 <label key={role.id} className="flex items-center gap-2">
-                                    <input type="checkbox" checked={form.roleIds.includes(role.id)} onChange={(event) => setForm({
+                                    <input type="checkbox" className="h-4 w-4 accent-brand-blue" checked={form.roleIds.includes(role.id)} onChange={(event) => setForm({
                                         ...form,
                                         roleIds: event.target.checked ? [...form.roleIds, role.id] : form.roleIds.filter((id) => id !== role.id),
                                     })} />
@@ -131,65 +221,35 @@ export default function AdminsPage() {
                             ))}
                         </fieldset>
                     )}
-                    <div className="flex gap-2">
-                        <Button type="submit" disabled={busy || (isSuperAdmin && !roles.data)}>Save admin</Button>
-                        <Button type="button" variant="outline" disabled={busy} onClick={() => setForm(null)}>Cancel</Button>
-                    </div>
+                    <FormActions
+                        name="Admin"
+                        isEdit={form.id != null}
+                        isLoading={busy}
+                        submitDisabled={isSuperAdmin && !roles.data}
+                        onCancel={() => setForm(null)}
+                    />
                 </form>
             )}
             {statusTarget && (
-                <div className="flex flex-wrap items-center gap-3 rounded-xl border p-4">
+                <div className="flex flex-wrap items-center gap-3 rounded-md border bg-white p-4 shadow-sm">
                     <p>{statusTarget.isActive ? "Deactivate" : "Activate"} {statusTarget.email}?</p>
                     <Button disabled={busy} onClick={changeStatus}>Confirm</Button>
                     <Button variant="outline" disabled={busy} onClick={() => setStatusTarget(null)}>Cancel</Button>
                 </div>
             )}
-            <Input aria-label="Search admins" placeholder="Search by name or email" className="max-w-sm" value={search} onChange={(event) => {
-                setSearch(event.target.value);
-                setCursors([null]);
-            }} />
-            {staff.error && <p role="alert">{getGraphQLError(staff.error)}</p>}
-            {staff.loading && <p role="status">Loading admins…</p>}
-            <div className="overflow-x-auto rounded-xl border">
-                <table className="w-full text-left text-sm">
-                    <thead className="border-b">
-                        <tr>{["Name", "Email", "Roles", "Status", "Actions"].map((label) => <th key={label} scope="col" className="p-3">{label}</th>)}</tr>
-                    </thead>
-                    <tbody>
-                        {!staff.loading && !staff.error && rows.length === 0 && <tr><td colSpan={5} className="p-3">No admins found.</td></tr>}
-                        {rows.map((admin) => {
-                            const canManage = canEdit && (isSuperAdmin || !admin.roles.some((role) => role.slug === "super-admin"));
-                            return (
-                                <tr key={admin.id} className="border-b last:border-0">
-                                    <td className="p-3">{admin.firstName} {admin.lastName}</td>
-                                    <td className="p-3">{admin.email}</td>
-                                    <td className="p-3">{admin.roles.map((role) => role.name).join(", ") || "None"}</td>
-                                    <td className="p-3">{admin.isActive ? "Active" : "Inactive"}</td>
-                                    <td className="p-3">
-                                        {canManage && <div className="flex gap-2">
-                                            <Button size="sm" variant="outline" disabled={busy} onClick={() => {
-                                                setStatusTarget(null);
-                                                setForm({ ...admin, roleIds: admin.roles.map((role) => role.id) });
-                                            }}>Edit</Button>
-                                            {String(admin.id) !== String(user?.id) && (
-                                                <Button size="sm" variant="outline" disabled={busy} onClick={() => {
-                                                    setForm(null);
-                                                    setStatusTarget(admin);
-                                                }}>{admin.isActive ? "Deactivate" : "Activate"}</Button>
-                                            )}
-                                        </div>}
-                                    </td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
-            </div>
-            <div className="flex gap-2">
-                <Button variant="outline" disabled={staff.loading || cursors.length < 2} onClick={() => setCursors(cursors.slice(0, -1))}>Previous</Button>
-                <Button variant="outline" disabled={staff.loading || !pageInfo?.hasNextPage || nextCursor == null} onClick={() => {
-                    if (nextCursor != null) setCursors([...cursors, nextCursor]);
-                }}>Next</Button>
+            <div className="overflow-hidden rounded-xl bg-[#e6ebf5] shadow-sm">
+                <DataTable
+                    data={rows}
+                    columns={columns}
+                    isLoading={staff.loading && !staff.previousData}
+                    isError={staff.error}
+                    pagination={pagination}
+                    onPaginationChange={(nextPagination) => handlePaginationChange(nextPagination, pageInfo)}
+                    hasNextPage={pageInfo?.hasNextPage ?? false}
+                    noResultsText={staff.loading ? "Loading admins…" : "No admins found."}
+                    SearchOption
+                    onSearchChange={handleSearchChange}
+                />
             </div>
         </section>
     );

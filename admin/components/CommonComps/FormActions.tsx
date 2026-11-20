@@ -9,6 +9,8 @@ interface FormActionsProps {
     isEdit?: boolean;
     name: string;
     cancelHref?: string;
+    onCancel?: () => void;
+    submitDisabled?: boolean;
     rightBtn?: boolean;
 }
 
@@ -17,6 +19,8 @@ export default function FormActions({
     isEdit = false,
     name,
     cancelHref,
+    onCancel,
+    submitDisabled = false,
     rightBtn = false
 }: FormActionsProps) {
     const router = useRouter();
@@ -26,14 +30,15 @@ export default function FormActions({
             <Button
                 type="button"
                 variant="outline"
-                onClick={() => cancelHref ? router.push(cancelHref) : router.back()}
+                disabled={isLoading}
+                onClick={onCancel ?? (() => cancelHref ? router.push(cancelHref) : router.back())}
             >
                 Cancel
             </Button>
 
             <Button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || submitDisabled}
             >
                 {isLoading && <Spinner data-icon="inline-start" />}
                 {isEdit ? `Update ${name}` : `Create ${name}`}
