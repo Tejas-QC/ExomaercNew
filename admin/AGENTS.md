@@ -11,3 +11,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Admin UI consistency
 
 Use Roles and Admins as the reference for admin screens in every phase. Keep new admin routes in the shared `app/(admin)` layout. For list screens, reuse `AdminListHeader`, `DataTable`, `useCursorPagination` when the API returns cursors, and `TableActions` for row actions. Use the shared form components and brand colors for create and edit screens. Extend shared components when a new screen needs a reusable pattern.
+
+Use NWNT admin on GitLab (`milestone-4`) as the source for shared form components. Check `components/CommonComps` there before adding or replacing a field. Reuse the matching component in Exomaerc, including `InputField`, `TextareaField`, and `SelectField`. For admin roles, use the searchable multi-select `SelectField` from NWNT. If a matching component is missing in Exomaerc, port it to the shared folder once and reuse it across phases.

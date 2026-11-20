@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import Breadcrumb from "@/components/CommonComps/Breadcrumb";
 import FormActions from "@/components/CommonComps/FormActions";
 import InputField from "@/components/CommonComps/InputField";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import SelectField from "@/components/CommonComps/SelectField";
 import AddEditPageSkeleton from "@/components/Skeletons/AddEditPageSkeleton";
 import { CREATE_ADMIN, GET_ADMIN_FOR_EDIT, GET_ASSIGNABLE_ROLES, UPDATE_ADMIN } from "@/graphql/admins/adminOperations";
 import { useFormHandler } from "@/hooks/useFormHandler";
@@ -122,26 +122,16 @@ function AdminForm({ admin, assignableRoles }: { admin?: Staff; assignableRoles?
                         <InputField label="Initial Password" placeholder="Enter initial password" type="password" value={form.password} onChange={handleChange("password")} error={errors.password ?? ""} required />
                     )}
                     {assignableRoles && (
-                        <div className="space-y-1 md:col-span-2">
-                            <label htmlFor="admin-roles" className="block text-sm font-medium text-slate-700">
-                                Roles
-                            </label>
-                            <Select<number, true>
-                                multiple
+                        <div className="md:col-span-2">
+                            <SelectField
+                                label="Roles"
                                 value={roleIds}
-                                onValueChange={setRoleIds}
-                                items={assignableRoles.map(({ id, name }) => ({ value: id, label: name }))}
+                                onChange={(value) => setRoleIds(Array.isArray(value) ? value.map(Number) : [])}
+                                options={assignableRoles}
+                                placeholder="Select roles"
                                 disabled={busy || assignableRoles.length === 0}
-                            >
-                                <SelectTrigger id="admin-roles" className="w-full bg-white data-[size=default]:h-10">
-                                    <SelectValue placeholder={assignableRoles.length ? "Select roles" : "No roles available"} />
-                                </SelectTrigger>
-                                <SelectContent alignItemWithTrigger={false}>
-                                    {assignableRoles.map(({ id, name }) => (
-                                        <SelectItem key={id} value={id}>{name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                                isMulti
+                            />
                         </div>
                     )}
                 </div>
