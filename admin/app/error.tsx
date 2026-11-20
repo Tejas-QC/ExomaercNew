@@ -182,7 +182,8 @@ export default function ErrorPage({
                             </Button>
 
                             <Button
-                                asChild
+                                nativeButton={false}
+                                render={<Link href="/" />}
                                 variant="outline"
                                 className="
                                     h-11
@@ -202,13 +203,8 @@ export default function ErrorPage({
                                     hover:text-white
                                 "
                             >
-                                <Link
-                                    href="/"
-                                    className="flex items-center justify-center gap-2"
-                                >
-                                    <Home className="h-4 w-4" />
-                                    Go to dashboard
-                                </Link>
+                                <Home className="h-4 w-4" />
+                                Go to dashboard
                             </Button>
                         </div>
 

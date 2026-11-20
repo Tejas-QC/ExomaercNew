@@ -1,40 +1,24 @@
-import { verifyCustomerAccessToken } from "../lib/customerJwt";
+import type { Request } from "express";
+import { verifyCustomerAccessToken } from "../lib/customerJwt.js";
 import prisma from "../lib/prisma.js";
 
-/**
- * Middleware for customer authentication.
- *
- * @param {Request} req - The request object.
- * @param {Response} res - The response object.
- * @param {NextFunction} next - The next function.
- * @return {Promise<void>} A promise that resolves when the middleware is finished.
- */
-export const customerAuthMiddleware = async (req: any) => {
+/** Loads an active, verified customer from the storefront session cookie. */
+export async function customerAuthMiddleware(req: Request) {
+    const token = req.cookies.customerAccessToken;
+    if (typeof token !== "string") return null;
 
-    const token = req.cookies.accessToken;
-
-    if (!token) {
-        return null;
-    }
-
+    let payload;
     try {
-        const customer = verifyCustomerAccessToken(token) as any;
-
-        const customerExists = await prisma.customer.findFirst({
-            where: {
-                id: customer.id,
-                deletedAt: null,
-                verified: true,
-            },
-        });
-
-        if (!customerExists) {
-            return null;
-        }
-
-        return customer;
-
+        payload = verifyCustomerAccessToken(token);
     } catch {
         return null;
     }
-};
+    if (typeof payload === "string" || !Number.isSafeInteger(payload.id) || payload.id <= 0) {
+        return null;
+    }
+
+    return prisma.customer.findFirst({
+        where: { id: payload.id, deletedAt: null, isActive: true, verified: true },
+        select: { id: true, email: true, firstName: true, lastName: true },
+    });
+}
