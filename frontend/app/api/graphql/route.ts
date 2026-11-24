@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { copyCustomerCookies, customerCookieHeader } from "../../../lib/customerCookies";
 
 export async function POST(request: NextRequest) {
   const endpoint = process.env.GRAPHQL_ENDPOINT;
@@ -18,11 +19,8 @@ export async function POST(request: NextRequest) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
-  const cookies = ["customerAccessToken", "customerRefreshToken"]
-    .map((name) => request.cookies.get(name))
-    .filter((cookie) => cookie !== undefined)
-    .map(({ name, value }) => name + "=" + encodeURIComponent(value));
-  if (cookies.length) headers.set("cookie", cookies.join("; "));
+  const cookies = customerCookieHeader(request);
+  if (cookies) headers.set("cookie", cookies);
 
   try {
     const upstream = await fetch(endpoint, {
@@ -35,11 +33,7 @@ export async function POST(request: NextRequest) {
     const responseHeaders = new Headers({ "cache-control": "no-store" });
     const contentType = upstream.headers.get("content-type");
     if (contentType) responseHeaders.set("content-type", contentType);
-    for (const cookie of upstream.headers.getSetCookie()) {
-      if (/^customer(?:Access|Refresh)Token=/.test(cookie)) {
-        responseHeaders.append("set-cookie", cookie);
-      }
-    }
+    copyCustomerCookies(upstream.headers, responseHeaders);
     return new NextResponse(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {
     return NextResponse.json({ errors: [{ message: "GraphQL API is unavailable." }] }, { status: 502 });

@@ -3,7 +3,7 @@
 import { useApolloClient } from "@apollo/client/react";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { redirect, useRouter } from "next/navigation";
 import {
   CUSTOMER_FORGOT, CUSTOMER_LOGIN, CUSTOMER_LOGOUT, CUSTOMER_REGISTER,
   CUSTOMER_REQUEST_VERIFICATION, CUSTOMER_RESET, CUSTOMER_VERIFY,
@@ -101,7 +101,8 @@ export default function AccountPage({ view, token, status }: { view: AccountView
     }
   }
 
-  if (view === "login" && loading) return <main id="main-content" tabIndex={-1} className="account-main page-width"><p role="status">Loading your account…</p></main>;
+  if (view === "register" && customer) redirect("/account");
+  if ((view === "login" || view === "register") && loading) return <main id="main-content" tabIndex={-1} className="account-main page-width"><p role="status">Loading your account…</p></main>;
   if (customer && view === "login") {
     return <AccountDetails customer={customer} onRefresh={reloadCustomer} onSignOut={signOut} signingOut={busy} signOutError={error} />;
   }
