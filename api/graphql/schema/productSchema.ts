@@ -114,6 +114,11 @@ const productSchema = `#graphql
         brand: Brand
         images: [CatalogImage!]!
         variantCount: Int!
+        sku: String
+        minPrice: String
+        maxPrice: String
+        categories: [MediaReference!]!
+        updatedAt: String!
     }
 
     type ProductPage {

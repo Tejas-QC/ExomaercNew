@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import Select, {
     MultiValue,
     SingleValue,
@@ -43,6 +44,7 @@ interface FormattedOption {
 
 interface SelectFieldProps {
     label: string;
+    hideLabel?: boolean;
     value: string | number | Array<string | number> | null;
     onChange: (value: string | number | Array<string | number> | null) => void;
     options?: Option[];
@@ -58,6 +60,7 @@ interface SelectFieldProps {
 
 export default function SelectField({
     label,
+    hideLabel = false,
     value,
     onChange,
     options = [],
@@ -70,6 +73,7 @@ export default function SelectField({
     disabled = false,
     onSearchInput,
 }: SelectFieldProps) {
+    const inputId = useId();
 
     const formattedOptions: FormattedOption[] = options.map((opt) => ({
         value: opt.id ?? opt.value ?? "",
@@ -125,13 +129,15 @@ export default function SelectField({
 
     return (
         <div className="w-full">
-            <label className="text-sm">
+            <label htmlFor={inputId} className={hideLabel ? "sr-only" : "text-sm"}>
                 {label} {optional && "(optional)"}{" "}
                 {required && <span className="text-red-700">*</span>}
             </label>
 
-            <div className="mt-1">
+            <div className={hideLabel ? undefined : "mt-1"}>
                 <Select<FormattedOption, boolean>
+                    inputId={inputId}
+                    instanceId={inputId}
                     options={formattedOptions}
                     value={selectedValue}
                     isMulti={isMulti}

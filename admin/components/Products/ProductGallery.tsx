@@ -6,10 +6,12 @@ import MediaPicker from "@/components/Catalog/MediaPicker";
 import MediaThumbnail from "@/components/Catalog/MediaThumbnail";
 import type { CatalogImage } from "@/graphql/catalog/catalogOperations";
 
-export default function ProductGallery({ images, onChange, canBrowse }: {
+export default function ProductGallery({ images, onChange, canBrowse, featuredFirst = true, limit = 30 }: {
     images: CatalogImage[];
     onChange: (images: CatalogImage[]) => void;
     canBrowse: boolean;
+    featuredFirst?: boolean;
+    limit?: number;
 }) {
     function move(index: number, by: number) {
         const next = [...images];
@@ -25,7 +27,7 @@ export default function ProductGallery({ images, onChange, canBrowse }: {
             {images.map((image, index) => <li key={image.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 p-2">
                 <MediaThumbnail image={image} />
                 <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-xs font-medium text-slate-700">{index === 0 ? "Main image" : `Image ${index + 1}`}</p>
+                    <p className="text-xs font-medium text-slate-700">{featuredFirst && index === 0 ? "Main image" : `Image ${index + 1}`}</p>
                     <div className="flex gap-1">
                         <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move image ${index + 1} up`}
                             disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp aria-hidden="true" /></Button>
@@ -37,7 +39,7 @@ export default function ProductGallery({ images, onChange, canBrowse }: {
                 </div>
             </li>)}
         </ol>}
-        {canBrowse && images.length < 30 && <MediaPicker label="Add from Media Library" value={null} canBrowse
+        {canBrowse && images.length < limit && <MediaPicker label={featuredFirst ? "Add from Media Library" : "Add gallery images"} value={null} canBrowse
             onChange={(image) => { if (image && !images.some(({ id }) => id === image.id)) onChange([...images, image]); }} />}
     </div>;
 }

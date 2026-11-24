@@ -1,6 +1,7 @@
 import { assertInputObjectType, type GraphQLResolveInfo } from "graphql";
 import { exportProductsCsv, importProductsCsv } from "../../services/productCsvService.js";
 import { checkPermission } from "../../middleware/permissionMiddleware.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 import prisma from "../../lib/prisma.js";
 import { deleteAttribute, listAttributes, saveAttribute, type AttributeInput } from "../../services/attributeService.js";
 import { catalogService } from "../../services/catalogService.js";
@@ -10,11 +11,24 @@ const productPermissions = ["list-products", "add-products", "edit-products"];
 const imageResolvers = { images: (row: { images: { media: unknown }[] }) => row.images.map(({ media }) => media) };
 const variantResolvers = { ...imageResolvers, price: (variant: { price: { toFixed(n: number): string } }) => variant.price.toFixed(2) };
 
+function priceBoundary(variants: { price: Prisma.Decimal }[], bound: "min" | "max") {
+    let result = variants[0]?.price;
+    for (const { price } of variants.slice(1)) {
+        if (bound === "min" ? price.lessThan(result) : price.greaterThan(result)) result = price;
+    }
+    return result?.toFixed(2) ?? null;
+}
+
 export default {
     types: {
         ProductListItem: {
             ...imageResolvers,
-            variantCount: (row: { _count: { variants: number } }) => row._count.variants,
+            variantCount: (row: { variants: unknown[] }) => row.variants.length,
+            sku: (row: { variants: { sku: string }[] }) => row.variants.length === 1 ? row.variants[0].sku : null,
+            minPrice: (row: { variants: { price: Prisma.Decimal }[] }) => priceBoundary(row.variants, "min"),
+            maxPrice: (row: { variants: { price: Prisma.Decimal }[] }) => priceBoundary(row.variants, "max"),
+            categories: (row: { categories: { category: unknown }[] }) => row.categories.map(({ category }) => category),
+            updatedAt: (row: { updatedAt: Date }) => row.updatedAt.toISOString(),
         },
         Product: {
             ...imageResolvers,

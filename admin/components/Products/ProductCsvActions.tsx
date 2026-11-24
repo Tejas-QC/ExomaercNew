@@ -1,7 +1,7 @@
 "use client";
 
 import { useApolloClient, useMutation } from "@apollo/client/react";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,8 @@ type CsvPage = { csv: string; nextCursor: number | null };
 type Issue = { line: number; field: string; message: string };
 type ImportResult = { imported: number; issues: Issue[] };
 
-export default function ProductCsvActions({ canImport, canExport, onImported }: {
+export default function ProductCsvActions({ canImport, canExport, onImported, heading }: {
+    heading: ReactNode;
     canImport: boolean;
     canExport: boolean;
     onImported: () => void;
@@ -75,13 +76,13 @@ export default function ProductCsvActions({ canImport, canExport, onImported }: 
         finally { setImporting(false); }
     }
 
-    if (!canImport && !canExport) return null;
     return <div className="space-y-3">
-        <div className="flex flex-wrap gap-2">
-            {canExport && <Button type="button" variant="outline" disabled={exporting} onClick={download}>
+        <div className="flex flex-wrap items-center gap-2">
+            {heading}
+            {canExport && <Button type="button" variant="outline" size="sm" className="rounded-sm" disabled={exporting} onClick={download}>
                 {exporting ? "Exporting…" : "Export CSV"}
             </Button>}
-            {canImport && <Button type="button" variant="outline" aria-expanded={showImport}
+            {canImport && <Button type="button" variant="outline" size="sm" className="rounded-sm" aria-expanded={showImport}
                 onClick={() => setShowImport(!showImport)}>Import CSV</Button>}
         </div>
         {showImport && <form onSubmit={upload} className="space-y-3 rounded-lg border bg-white p-4">

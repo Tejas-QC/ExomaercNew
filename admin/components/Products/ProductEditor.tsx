@@ -2,11 +2,12 @@
 
 import { useMutation, useQuery } from "@apollo/client/react";
 import { ChevronDown, Fingerprint, Layers3, Settings2, Truck } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import Breadcrumb from "@/components/CommonComps/Breadcrumb";
-import FormActions from "@/components/CommonComps/FormActions";
+import MediaPicker from "@/components/Catalog/MediaPicker";
 import InputField from "@/components/CommonComps/InputField";
 import SelectField from "@/components/CommonComps/SelectField";
 import TextareaField from "@/components/CommonComps/TextareaField";
@@ -17,7 +18,7 @@ import { usePermissionGuard } from "@/hooks/usePermissionGuard";
 import { hasPermission, PERMISSIONS } from "@/utils/hasPermission";
 import { getGraphQLError } from "@/utils/graphqlError";
 import ProductGallery from "./ProductGallery";
-import CatalogPanel from "./CatalogPanel";
+import ProductPanel from "./ProductPanel";
 import { statuses } from "./productLabels";
 
 const emptyVariant = (optionValueIds: number[] = []): Variant => ({
@@ -31,7 +32,7 @@ const emptyProduct: Omit<Product, "id"> = {
 const measures = [["weightG", "Weight (g)"], ["lengthMm", "Length (mm)"], ["widthMm", "Width (mm)"], ["heightMm", "Height (mm)"]] as const;
 const productSections = [
     { id: "general", label: "General", icon: Settings2 },
-    { id: "identifiers", label: "Identifiers", icon: Fingerprint },
+    { id: "identifiers", label: "Inventory", icon: Fingerprint },
     { id: "shipping", label: "Shipping", icon: Truck },
     { id: "attributes", label: "Attributes", icon: Layers3 },
     { id: "variations", label: "Variations", icon: Layers3 },
@@ -89,6 +90,10 @@ function ProductForm({ product, choices, canBrowse }: { product?: Product | null
     async function submit(event: FormEvent) {
         event.preventDefault();
         if (loading) return;
+        const submitter = (event.nativeEvent as SubmitEvent).submitter;
+        const requestedStatus = submitter?.getAttribute("value");
+        const status = requestedStatus === "DRAFT" || requestedStatus === "PUBLISHED" || requestedStatus === "ARCHIVED"
+            ? requestedStatus : form.status;
         const { images, variants, ...fields } = form;
         // Existing records include an ID that belongs in the mutation argument.
         const { id: _id, __typename: _type, ...productFields } = fields as typeof fields & { id?: number; __typename?: string };
@@ -96,7 +101,7 @@ function ProductForm({ product, choices, canBrowse }: { product?: Product | null
         void _type;
         try {
             await save({ variables: { ...(product ? { id: product.id } : {}), input: {
-                ...productFields, mediaIds: images.map(({ id }) => id),
+                ...productFields, status, mediaIds: images.map(({ id }) => id),
                 variants: variants.map(({ id, sku, barcode, price, cost, weightG, lengthMm, widthMm, heightMm, isActive, optionValueIds, images }) =>
                     ({ id, sku, barcode, price, cost, weightG, lengthMm, widthMm, heightMm, isActive, optionValueIds,
                         mediaIds: images.map((image) => image.id) })),
@@ -106,122 +111,157 @@ function ProductForm({ product, choices, canBrowse }: { product?: Product | null
         } catch (error) { toast.error(getGraphQLError(error)); }
     }
 
-    const heading = product ? "Edit Product" : "Add Product";
+    const heading = product ? "Edit Product" : "Add New Product";
     const simple = form.type === "SIMPLE";
     const simpleVariant = simple ? form.variants[0] : undefined;
     const sections = productSections.filter(({ id }) =>
         simple ? id !== "attributes" && id !== "variations" : id !== "identifiers" && id !== "shipping");
     const currentSection = sections.some(({ id }) => id === activeSection) ? activeSection : "general";
-    const submitLabel = form.status === "DRAFT" ? "Save Draft"
-        : form.status === "PUBLISHED" && product?.status !== "PUBLISHED" ? "Publish"
-        : form.status === "ARCHIVED" && product && product.status !== "ARCHIVED" ? "Archive Product"
-        : undefined;
+    const mainActionStatus = form.status === "DRAFT" && product?.status !== "PUBLISHED" ? "PUBLISHED" : form.status;
+    const submitLabel = mainActionStatus === "ARCHIVED" ? "Archive"
+        : mainActionStatus === "DRAFT" ? "Save Draft"
+        : product?.status === "PUBLISHED" ? "Update" : "Publish";
 
-    return <section className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-2xl font-semibold tracking-tight">{heading}</h1>
+    return <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-2xl font-normal tracking-tight">{heading}</h1>
             <Breadcrumb items={[{ label: "Products", href: "/products" }, { label: heading }]} />
         </div>
-        <form onSubmit={submit} className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
-            <div className="min-w-0 space-y-5">
-                <CatalogPanel title="Product details">
-                    <InputField label="Product Name" required value={form.name} onChange={(event) => change("name", event.target.value)} />
-                    <InputField label="Slug" value={form.slug} placeholder="Generated from name if blank" onChange={(event) => change("slug", event.target.value)} />
-                    <TextareaField label="Description" value={form.description ?? ""} onChange={(event) => change("description", event.target.value)} />
-                    <TextareaField label="Short Description" value={form.shortDescription ?? ""} onChange={(event) => change("shortDescription", event.target.value)} />
-                </CatalogPanel>
-
-                <CatalogPanel title="Product data">
-                    <div className="max-w-72">
-                        <SelectField label="Product Type" value={form.type} isClearable={false} disabled={Boolean(product)}
-                            options={[{ value: "SIMPLE", label: "Simple product" }, { value: "VARIABLE", label: "Variable product" }]}
-                            onChange={(value) => {
-                                setForm((previous) => ({ ...previous, type: value === "VARIABLE" ? "VARIABLE" : "SIMPLE",
-                                    attributeValueIds: [], variants: value === "VARIABLE" ? [] : [emptyVariant()] }));
-                                setActiveSection("general");
-                            }} />
+        <form onSubmit={submit} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_18.5rem]">
+            <div className="min-w-0 space-y-4">
+                <div className="[&_input]:h-12 [&_input]:rounded-sm [&_input]:text-lg">
+                    <InputField label="Product name" required value={form.name} placeholder="Enter product name"
+                        onChange={(event) => change("name", event.target.value)} />
+                </div>
+                <div className="max-w-lg">
+                    <InputField label="Slug" value={form.slug} placeholder="Generated from the product name"
+                        onChange={(event) => change("slug", event.target.value)} />
+                </div>
+                <ProductPanel title="Product description">
+                    <div className="[&_textarea]:min-h-40">
+                        <TextareaField label="Description" value={form.description ?? ""} onChange={(event) => change("description", event.target.value)} />
                     </div>
-                    <nav aria-label="Product data sections" className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1">
-                        {sections.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-pressed={id === currentSection}
-                            onClick={() => setActiveSection(id)}
-                            className="flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-brand-blue aria-pressed:bg-white aria-pressed:text-brand-blue-dark aria-pressed:shadow-sm">
-                            <Icon className="size-4" aria-hidden="true" />{label}
-                        </button>)}
-                    </nav>
-                    {currentSection === "general" && <div className="grid gap-4 sm:grid-cols-2">
-                        <SelectField label="Tax Class" value={form.taxClassId} options={choices.taxClasses}
-                            onChange={(value) => change("taxClassId", selectionId(value))} />
-                        {simpleVariant && <VariantFields variant={simpleVariant} section="pricing" onChange={(fields) => changeVariant(0, fields)} />}
-                    </div>}
-                    {currentSection === "identifiers" && simpleVariant &&
-                        <div className="grid gap-4 sm:grid-cols-2"><VariantFields variant={simpleVariant} section="identifiers" onChange={(fields) => changeVariant(0, fields)} /></div>}
-                    {currentSection === "shipping" && simpleVariant &&
-                        <div className="grid gap-4 sm:grid-cols-2"><VariantFields variant={simpleVariant} section="shipping" onChange={(fields) => changeVariant(0, fields)} /></div>}
-                    {currentSection === "attributes" && <div className="space-y-4">
-                        {choices.catalogAttributes.length === 0 && <p className="text-sm text-slate-600">Create an attribute with values before generating variations.</p>}
-                        {choices.catalogAttributes.map((attribute) => {
-                            const options = attribute.values.flatMap(({ id, label }) => id === undefined ? [] : [{ value: id, label }]);
-                            if (!options.length) return null;
-                            const optionIds = new Set(options.map(({ value }) => value));
-                            return <SelectField key={attribute.id} label={attribute.name} isMulti
-                                value={form.attributeValueIds.filter((id) => optionIds.has(id))} options={options}
-                                onChange={(value) => setForm((previous) => ({
-                                    ...previous,
-                                    attributeValueIds: [...previous.attributeValueIds.filter((id) => !optionIds.has(id)),
-                                        ...(Array.isArray(value) ? value.map(Number) : [])],
-                                }))} />;
-                        })}
-                        <Button type="button" variant="outline" onClick={generate}>Generate Variations</Button>
-                    </div>}
-                    {currentSection === "variations" && <div className="space-y-3">
-                        {form.variants.length === 0 && <div className="rounded-lg border border-dashed p-4 text-sm text-slate-600">
-                            Select attribute values to generate variations.
-                            <Button type="button" variant="link" onClick={() => setActiveSection("attributes")}>Choose attributes</Button>
-                        </div>}
-                        {form.variants.map((variant, index) => <details key={key(variant.optionValueIds)} className="group rounded-lg border border-slate-200">
-                            <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-3 text-sm focus-visible:outline-2 focus-visible:outline-brand-blue [&::-webkit-details-marker]:hidden">
-                                <ChevronDown aria-hidden="true" className="size-4 shrink-0 -rotate-90 group-open:rotate-0" />
-                                <strong className="min-w-0 flex-1 break-words text-slate-800">{variant.optionValueIds.map((id) => labelById.get(id) ?? `Value #${id}`).join(" · ")}</strong>
-                                <span className="text-slate-500">{variant.sku || "No SKU"}</span>
-                                <span className={variant.isActive ? "text-emerald-800" : "text-slate-500"}>{variant.isActive ? "Active" : "Inactive"}</span>
-                            </summary>
-                            <div className="space-y-4 border-t p-4">
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    {(["identifiers", "pricing", "shipping"] as const).map((section) =>
-                                        <VariantFields key={section} variant={variant} section={section} onChange={(fields) => changeVariant(index, fields)} />)}
-                                </div>
-                                <ProductGallery images={variant.images} onChange={(images) => changeVariant(index, { images })} canBrowse={canBrowse} />
-                                <Button type="button" variant="destructive"
-                                    onClick={() => change("variants", form.variants.filter((_, i) => index !== i))}>Remove Variation</Button>
-                            </div>
-                        </details>)}
-                    </div>}
-                </CatalogPanel>
-                <CatalogPanel title="Search engine listing">
+                </ProductPanel>
+                <ProductPanel title="Product data" flush action={<div className="w-44">
+                    <SelectField label="Product type" hideLabel value={form.type} isClearable={false} disabled={Boolean(product)}
+                        options={[{ value: "SIMPLE", label: "Simple product" }, { value: "VARIABLE", label: "Variable product" }]}
+                        onChange={(value) => {
+                            setForm((previous) => ({ ...previous, type: value === "VARIABLE" ? "VARIABLE" : "SIMPLE",
+                                attributeValueIds: [], variants: value === "VARIABLE" ? [] : [emptyVariant()] }));
+                            setActiveSection("general");
+                        }} />
+                </div>}>
+                    <div className="grid min-w-0 sm:grid-cols-[8.75rem_minmax(0,1fr)] xl:grid-cols-[10.5rem_minmax(0,1fr)]">
+                        <nav aria-label="Product data sections" className="flex flex-wrap content-start border-b border-slate-200 bg-slate-50 sm:flex-col sm:border-r sm:border-b-0">
+                            {sections.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-pressed={id === currentSection}
+                                onClick={() => setActiveSection(id)}
+                                className="flex items-center gap-2 border-b border-slate-200 px-3 py-2.5 text-left text-sm text-brand-blue-dark hover:bg-slate-100 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand-blue aria-pressed:bg-slate-200 aria-pressed:font-semibold aria-pressed:text-slate-900">
+                                <Icon className="size-4 shrink-0" aria-hidden="true" />{label}
+                            </button>)}
+                        </nav>
+                        <div className="min-w-0 space-y-4 p-4 sm:min-h-52">
+                            {currentSection === "general" && <div className="grid gap-4 sm:grid-cols-2">
+                                <SelectField label="Tax Class" value={form.taxClassId} options={choices.taxClasses}
+                                    onChange={(value) => change("taxClassId", selectionId(value))} />
+                                {simpleVariant && <VariantFields variant={simpleVariant} section="pricing" onChange={(fields) => changeVariant(0, fields)} />}
+                            </div>}
+                            {currentSection === "identifiers" && simpleVariant &&
+                                <div className="grid gap-4 sm:grid-cols-2"><VariantFields variant={simpleVariant} section="identifiers" onChange={(fields) => changeVariant(0, fields)} /></div>}
+                            {currentSection === "shipping" && simpleVariant &&
+                                <div className="grid gap-4 sm:grid-cols-2"><VariantFields variant={simpleVariant} section="shipping" onChange={(fields) => changeVariant(0, fields)} /></div>}
+                            {currentSection === "attributes" && <div className="space-y-4">
+                                {choices.catalogAttributes.length === 0 && <p className="text-sm text-slate-600">Create an attribute with values before generating variations.</p>}
+                                {choices.catalogAttributes.map((attribute) => {
+                                    const options = attribute.values.flatMap(({ id, label }) => id === undefined ? [] : [{ value: id, label }]);
+                                    if (!options.length) return null;
+                                    const optionIds = new Set(options.map(({ value }) => value));
+                                    return <SelectField key={attribute.id} label={attribute.name} isMulti
+                                        value={form.attributeValueIds.filter((id) => optionIds.has(id))} options={options}
+                                        onChange={(value) => setForm((previous) => ({
+                                            ...previous,
+                                            attributeValueIds: [...previous.attributeValueIds.filter((id) => !optionIds.has(id)),
+                                                ...(Array.isArray(value) ? value.map(Number) : [])],
+                                        }))} />;
+                                })}
+                                <Button type="button" variant="outline" onClick={generate}>Generate Variations</Button>
+                            </div>}
+                            {currentSection === "variations" && <div className="space-y-3">
+                                {form.variants.length === 0 && <div className="rounded-lg border border-dashed p-4 text-sm text-slate-600">
+                                    Select attribute values to generate variations.
+                                    <Button type="button" variant="link" onClick={() => setActiveSection("attributes")}>Choose attributes</Button>
+                                </div>}
+                                {form.variants.map((variant, index) => <details key={key(variant.optionValueIds)} className="group rounded-lg border border-slate-200">
+                                    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-3 text-sm focus-visible:outline-2 focus-visible:outline-brand-blue [&::-webkit-details-marker]:hidden">
+                                        <ChevronDown aria-hidden="true" className="size-4 shrink-0 -rotate-90 group-open:rotate-0" />
+                                        <strong className="min-w-0 flex-1 break-words text-slate-800">{variant.optionValueIds.map((id) => labelById.get(id) ?? `Value #${id}`).join(" · ")}</strong>
+                                        <span className="text-slate-500">{variant.sku || "No SKU"}</span>
+                                        <span className={variant.isActive ? "text-emerald-800" : "text-slate-500"}>{variant.isActive ? "Active" : "Inactive"}</span>
+                                    </summary>
+                                    <div className="space-y-4 border-t p-4">
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                            {(["identifiers", "pricing", "shipping"] as const).map((section) =>
+                                                <VariantFields key={section} variant={variant} section={section} onChange={(fields) => changeVariant(index, fields)} />)}
+                                        </div>
+                                        <ProductGallery images={variant.images} onChange={(images) => changeVariant(index, { images })} canBrowse={canBrowse} />
+                                        <Button type="button" variant="destructive"
+                                            onClick={() => change("variants", form.variants.filter((_, i) => index !== i))}>Remove Variation</Button>
+                                    </div>
+                                </details>)}
+                            </div>}
+                        </div>
+                    </div>
+                </ProductPanel>
+                <ProductPanel title="Product short description">
+                    <TextareaField label="Short description" value={form.shortDescription ?? ""} onChange={(event) => change("shortDescription", event.target.value)} />
+                </ProductPanel>
+                <ProductPanel title="Search engine listing">
                     <InputField label="SEO Title" value={form.seoTitle ?? ""} onChange={(event) => change("seoTitle", event.target.value)} />
                     <TextareaField label="Meta Description" value={form.metaDescription ?? ""} onChange={(event) => change("metaDescription", event.target.value)} />
-                </CatalogPanel>
+                </ProductPanel>
             </div>
-            <aside aria-label="Product settings" className="min-w-0 space-y-4 xl:row-start-1 xl:col-start-2">
-                <CatalogPanel title="Publishing">
+            <aside aria-label="Product settings" className="min-w-0 space-y-4">
+                <ProductPanel title="Publish">
+                    {product?.status !== "PUBLISHED" && <Button type="submit" value="DRAFT" variant="outline" size="sm" disabled={loading}>Save Draft</Button>}
                     <SelectField label="Status" value={form.status} isClearable={false} options={statuses}
                         onChange={(value) => change("status", value as Product["status"])} />
-                    <FormActions name="Product" isEdit={Boolean(product)} isLoading={loading}
-                        cancelHref="/products" submitLabel={submitLabel} rightBtn />
-                </CatalogPanel>
-                <CatalogPanel title="Organization">
+                    <div className="-mx-3 -mb-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-3 py-2.5">
+                        <Link href="/products" className="text-sm text-slate-700 underline hover:text-brand-blue-dark">Cancel</Link>
+                        <Button type="submit" value={mainActionStatus} disabled={loading}>{loading ? "Saving…" : submitLabel}</Button>
+                    </div>
+                </ProductPanel>
+                <ProductPanel title="Product image">
+                    <MediaPicker label="Set product image" value={form.images[0] ?? null} canBrowse={canBrowse}
+                        onChange={(image) => setForm((previous) => ({
+                            ...previous,
+                            images: image ? [image, ...previous.images.slice(1).filter((item) => item.id !== image.id)]
+                                : previous.images.slice(1),
+                        }))} />
+                </ProductPanel>
+                <ProductPanel title="Product gallery">
+                    <ProductGallery images={form.images.slice(1)} onChange={(images) => setForm((previous) => ({
+                        ...previous, images: previous.images.length ? [previous.images[0], ...images.filter(({ id }) => id !== previous.images[0].id)] : images,
+                    }))} canBrowse={canBrowse} featuredFirst={false} limit={form.images.length ? 29 : 30} />
+                </ProductPanel>
+                <ProductPanel title="Product categories">
+                    <fieldset className="max-h-48 space-y-2 overflow-y-auto">
+                        <legend className="sr-only">Choose product categories</legend>
+                        {!choices.catalogProductCategories.length && <p className="text-sm text-slate-600">No categories available.</p>}
+                        {choices.catalogProductCategories.map(({ id, name, depth }) =>
+                            <label key={id} style={{ paddingInlineStart: Math.min(depth, 8) * 8 }} className="flex items-start gap-2 text-sm">
+                                <input type="checkbox" className="mt-0.5 accent-brand-blue" checked={form.categoryIds.includes(id)}
+                                    onChange={(event) => change("categoryIds", event.target.checked
+                                        ? [...form.categoryIds, id] : form.categoryIds.filter((categoryId) => categoryId !== id))} />
+                                <span className="min-w-0 break-words">{name}</span>
+                            </label>)}
+                    </fieldset>
+                </ProductPanel>
+                <ProductPanel title="Product brand">
                     <SelectField label="Brand" value={form.brandId} options={choices.catalogProductBrands}
                         onChange={(value) => change("brandId", selectionId(value))} />
-                    <SelectField label="Categories" value={form.categoryIds} isMulti options={choices.catalogProductCategories.map((row) =>
-                        ({ value: row.id, label: `${"— ".repeat(Math.min(row.depth, 12))}${row.name}` }))}
-                        onChange={(value) => change("categoryIds", Array.isArray(value) ? value.map(Number) : [])} />
-                </CatalogPanel>
-                <CatalogPanel title="Product images">
-                    <ProductGallery images={form.images} onChange={(images) => change("images", images)} canBrowse={canBrowse} />
-                </CatalogPanel>
-                {simpleVariant && <CatalogPanel title="SKU images">
+                </ProductPanel>
+                {simpleVariant && <ProductPanel title="SKU images">
                     <ProductGallery images={simpleVariant.images} onChange={(images) => changeVariant(0, { images })} canBrowse={canBrowse} />
-                </CatalogPanel>}
+                </ProductPanel>}
             </aside>
         </form>
     </section>;

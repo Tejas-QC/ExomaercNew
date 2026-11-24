@@ -96,7 +96,12 @@ export async function listProducts(filters: {
             ] } : {}),
         },
         orderBy: { id: "desc" }, take: take + 1,
-        include: { brand: true, images: { ...media, take: 1 }, _count: { select: { variants: true } } },
+        include: {
+            brand: true,
+            images: { ...media, take: 1 },
+            categories: { select: { category: { select: { id: true, name: true } } }, orderBy: { category: { name: "asc" } } },
+            variants: { select: { sku: true, price: true }, orderBy: variantOrder },
+        },
     });
     return catalogPage(rows, take);
 }
