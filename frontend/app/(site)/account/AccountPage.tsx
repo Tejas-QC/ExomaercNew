@@ -1,14 +1,15 @@
 "use client";
 
 import { useApolloClient } from "@apollo/client/react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  CUSTOMER_FORGOT, CUSTOMER_LOGIN, CUSTOMER_LOGOUT, CUSTOMER_ME, CUSTOMER_REFRESH, CUSTOMER_REGISTER,
+  CUSTOMER_FORGOT, CUSTOMER_LOGIN, CUSTOMER_LOGOUT, CUSTOMER_REGISTER,
   CUSTOMER_REQUEST_VERIFICATION, CUSTOMER_RESET, CUSTOMER_VERIFY,
 } from "../../../graphql/customer/accountOperations";
-import AccountDetails, { type CustomerAccount } from "./AccountDetails";
+import { useCustomerSession } from "../../../components/Providers/CustomerSession";
+import AccountDetails from "./AccountDetails";
 
 export type AccountView = "login" | "register" | "verify" | "forgot" | "reset";
 
@@ -27,40 +28,12 @@ export function accountError(error: unknown) {
 export default function AccountPage({ view, token, status }: { view: AccountView; token: string; status: string }) {
   const client = useApolloClient();
   const router = useRouter();
-  const [customer, setCustomer] = useState<CustomerAccount | null>(null);
-  const [loading, setLoading] = useState(view === "login");
+  const { customer, loading, sessionError, reloadCustomer, clearCustomer } = useCustomerSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(status === "verified" ? "Email verified. You can sign in now." :
     status === "reset" ? "Password updated. Sign in with your new password." : "");
-
-  useEffect(() => {
-    if (view !== "login") return;
-    let active = true;
-    async function load() {
-      try {
-        let result = await client.query<{ customerMe: CustomerAccount | null }>({ query: CUSTOMER_ME, fetchPolicy: "no-cache" });
-        if (!result.data?.customerMe) {
-          const refreshed = await client.mutate<{ customerRefresh: boolean }>({ mutation: CUSTOMER_REFRESH });
-          if (refreshed.data?.customerRefresh) {
-            result = await client.query<{ customerMe: CustomerAccount | null }>({ query: CUSTOMER_ME, fetchPolicy: "no-cache" });
-          }
-        }
-        if (active) setCustomer(result.data?.customerMe ?? null);
-      } catch (err) {
-        if (active) setError(accountError(err));
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    void load();
-    return () => { active = false; };
-  }, [client, view]);
-
-  async function reloadCustomer() {
-    const result = await client.query<{ customerMe: CustomerAccount | null }>({ query: CUSTOMER_ME, fetchPolicy: "no-cache" });
-    setCustomer(result.data?.customerMe ?? null);
-  }
+  const submittingDisabled = busy || (view === "reset" && loading);
 
   async function signOut() {
     setBusy(true);
@@ -68,7 +41,7 @@ export default function AccountPage({ view, token, status }: { view: AccountView
     try {
       await client.mutate({ mutation: CUSTOMER_LOGOUT });
       await client.clearStore();
-      setCustomer(null);
+      clearCustomer();
       setNotice("You signed out.");
     } catch (err) {
       setError(accountError(err));
@@ -79,7 +52,7 @@ export default function AccountPage({ view, token, status }: { view: AccountView
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (submittingDisabled) return;
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "");
     const password = String(form.get("password") ?? "");
@@ -117,6 +90,7 @@ export default function AccountPage({ view, token, status }: { view: AccountView
             break;
           }
           await client.mutate({ mutation: CUSTOMER_RESET, variables: { token, password } });
+          clearCustomer();
           router.replace("/account?status=reset");
           break;
       }
@@ -127,11 +101,12 @@ export default function AccountPage({ view, token, status }: { view: AccountView
     }
   }
 
-  if (loading) return <main id="main-content" tabIndex={-1} className="account-main page-width"><p role="status">Loading your account…</p></main>;
+  if (view === "login" && loading) return <main id="main-content" tabIndex={-1} className="account-main page-width"><p role="status">Loading your account…</p></main>;
   if (customer && view === "login") {
     return <AccountDetails customer={customer} onRefresh={reloadCustomer} onSignOut={signOut} signingOut={busy} signOutError={error} />;
   }
 
+  const displayError = error || (view === "login" && !busy && !notice ? sessionError : "");
   const [heading, description] = headings[view];
   const needsEmail = view !== "reset" && (view !== "verify" || !token);
   const verifying = view === "verify" && Boolean(token);
@@ -145,7 +120,7 @@ export default function AccountPage({ view, token, status }: { view: AccountView
           <h1 id="account-title">{heading}</h1>
           <p className="account-muted">{verifying ? "Enter your account password to finish verifying your email." : description}</p>
           {notice && <p className="account-notice" role="status">{notice}</p>}
-          {error && <p className="account-error" role="alert">{error}</p>}
+          {displayError && <p className="account-error" role="alert">{displayError}</p>}
           {view === "reset" && !token ? (
             <p className="account-notice">Open a reset link from your email, or <Link href="/account?view=forgot">request a new one</Link>.</p>
           ) : (
@@ -164,7 +139,7 @@ export default function AccountPage({ view, token, status }: { view: AccountView
                 </label>
               )}
               {view === "reset" && <label>Confirm password<input name="confirm" type="password" autoComplete="new-password" minLength={12} maxLength={72} required /></label>}
-              <button className="store-button" disabled={busy} type="submit">
+              <button className="store-button" disabled={submittingDisabled} type="submit">
                 {busy ? "Please wait…" : view === "login" ? "Sign in" : view === "register" ? "Create account" :
                   view === "reset" ? "Update password" : view === "verify" && token ? "Verify email" : "Send email link"}
               </button>

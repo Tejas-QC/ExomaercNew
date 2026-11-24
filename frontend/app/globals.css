@@ -60,15 +60,13 @@ body {
   letter-spacing: 0.055em;
 }
 
-.header-inner, .footer-inner, .store-nav, .site-footer nav {
+.header-inner {
   display: flex;
+  min-height: 5rem;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
-  flex-wrap: wrap;
+  gap: 0.75rem;
 }
-
-.header-inner { min-height: 5rem; }
 
 .wordmark {
   font-family: var(--serif);
@@ -80,18 +78,39 @@ body {
 
 .wordmark span { padding-left: 0.09em; color: #637855; }
 
-.store-nav, .site-footer nav {
+.store-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.35rem, 2vw, 1.3rem);
+  color: var(--green);
   font-size: 0.875rem;
   font-weight: 650;
 }
 
-.store-nav a:hover, .site-footer nav a:hover { text-decoration: underline; }
-
-.nav-account {
+.store-nav a {
   display: inline-flex;
-  gap: 0.55rem;
+  min-height: 2.75rem;
   align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.35rem;
+  white-space: nowrap;
 }
+
+.store-nav a:hover, .store-nav a[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 0.24rem;
+}
+
+.store-nav .nav-account {
+  padding-inline: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--surface);
+}
+
+.store-nav .nav-account:hover { background: var(--sage); }
+
+.store-icon { width: 1.15rem; height: 1.15rem; flex: none; }
 
 .hero {
   display: grid;
@@ -165,8 +184,43 @@ body {
 .preview-links a > span > span { margin-top: 0.25rem; color: var(--muted); font-size: 0.875rem; }
 .preview-arrow { font-size: 1.3rem; color: var(--green); }
 
-.site-footer { border-top: 1px solid var(--line); background: var(--sage); }
-.footer-inner { min-height: 5.5rem; padding-block: 1rem; }
+.site-footer { background: var(--green-hover); color: var(--paper); }
+.footer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 2.5rem;
+  padding-block: clamp(2rem, 5vw, 3.75rem);
+}
+
+.footer-brand p { margin-top: 0.7rem; color: #d2e2d4; font-size: 0.875rem; }
+.site-footer .wordmark span, .footer-nav .store-icon { color: #bed0ac; }
+.site-footer :focus-visible { outline-color: #bed0ac; }
+
+.footer-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.footer-nav h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.footer-nav ul { margin-top: 0.6rem; }
+.footer-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: #d2e2d4;
+  font-size: 0.875rem;
+}
+.footer-nav a:hover { color: var(--paper); text-decoration: underline; text-underline-offset: 0.2rem; }
+.footer-bottom { padding-block: 1rem; border-top: 1px solid #496858; color: #d2e2d4; }
 
 .account-main { padding-block: clamp(1.3rem, 4vw, 3rem) clamp(3rem, 7vw, 6rem); }
 .auth-layout { max-width: 36rem; margin-inline: auto; }
@@ -277,11 +331,15 @@ body {
   .hero-art { aspect-ratio: 4 / 3; }
   .hero-copy { padding: 2rem 1.5rem; }
   .preview { gap: 1.35rem; }
+  .footer-inner { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
 }
 
 @media (max-width: 30rem) {
-  .header-inner, .footer-inner { gap: 0.5rem; }
-  .store-nav, .site-footer nav { gap: 0.7rem; font-size: 0.8rem; }
+  .header-inner { column-gap: 0.35rem; row-gap: 0; flex-wrap: wrap; padding-block: 0.25rem; }
+  .store-nav { font-size: 0.8rem; }
+  .store-nav .nav-account { padding-inline: 0.45rem; }
+  .store-nav .store-icon { width: 1rem; height: 1rem; }
+  .footer-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .account-fields { grid-template-columns: minmax(0, 1fr); }
   .hero h1 { font-size: clamp(2.65rem, 12vw, 3.25rem); }
 }

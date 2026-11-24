@@ -1,6 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useCustomerSession } from "../Providers/CustomerSession";
+import StoreIcon from "./StoreIcon";
 
 export default function StoreHeader() {
+  const pathname = usePathname();
+  const { customer, loading } = useCustomerSession();
+
   return (
     <header className="site-header">
       <div className="announcement">The Exomaerc store is opening soon</div>
@@ -9,8 +17,12 @@ export default function StoreHeader() {
           Exomaerc<span aria-hidden="true">.</span>
         </Link>
         <nav className="store-nav" aria-label="Main navigation">
-          <Link href="/#store-preview">Store preview</Link>
-          <Link className="nav-account" href="/account">My account <span aria-hidden="true">↗</span></Link>
+          <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
+            <StoreIcon name="home" /> Home
+          </Link>
+          <Link className="nav-account" href="/account" aria-current={pathname === "/account" ? "page" : undefined}>
+            <StoreIcon name="account" /> {loading ? "Account" : customer ? "My account" : "Login"}
+          </Link>
         </nav>
       </div>
     </header>
