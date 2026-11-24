@@ -2,14 +2,16 @@
 
 import { ArrowDown, ArrowUp, ImageIcon, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import MediaPicker from "@/components/Catalog/MediaPicker";
+import { MediaBrowser } from "@/components/Catalog/MediaPicker";
 import MediaThumbnail from "@/components/Catalog/MediaThumbnail";
 import type { CatalogImage } from "@/graphql/catalog/catalogOperations";
 
-export default function ProductGallery({ images, onChange, canBrowse, featuredFirst = true, limit = 30 }: {
+export default function ProductGallery({ images, onChange, canBrowse, canUpload = false, featuredFirst = true, limit = 30, excludedIds = [] }: {
     images: CatalogImage[];
     onChange: (images: CatalogImage[]) => void;
     canBrowse: boolean;
+    canUpload?: boolean;
+    excludedIds?: number[];
     featuredFirst?: boolean;
     limit?: number;
 }) {
@@ -33,13 +35,15 @@ export default function ProductGallery({ images, onChange, canBrowse, featuredFi
                             disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp aria-hidden="true" /></Button>
                         <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move image ${index + 1} down`}
                             disabled={index === images.length - 1} onClick={() => move(index, 1)}><ArrowDown aria-hidden="true" /></Button>
-                        <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove image ${index + 1}`}
+                        <Button type="button" variant="destructive" size="icon-xs" aria-label={`Remove image ${index + 1}`}
                             onClick={() => onChange(images.filter((item) => item.id !== image.id))}><X aria-hidden="true" /></Button>
                     </div>
                 </div>
             </li>)}
         </ol>}
-        {canBrowse && images.length < limit && <MediaPicker label={featuredFirst ? "Add from Media Library" : "Add gallery images"} value={null} canBrowse
-            onChange={(image) => { if (image && !images.some(({ id }) => id === image.id)) onChange([...images, image]); }} />}
+        {(canBrowse || canUpload) && images.length < limit &&
+            <MediaBrowser label={featuredFirst ? "Choose images" : "Add gallery images"} canBrowse={canBrowse} canUpload={canUpload}
+                limit={limit - images.length} excludedIds={[...excludedIds, ...images.map(({ id }) => id)]}
+                onSelect={(chosen) => onChange([...images, ...chosen])} />}
     </div>;
 }

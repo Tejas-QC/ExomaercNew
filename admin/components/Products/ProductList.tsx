@@ -5,6 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import AdminListHeader from "@/components/CommonComps/AdminListHeader";
 import { Button } from "@/components/ui/button";
 import DataTable from "@/components/CommonComps/DataTable";
 import SelectField from "@/components/CommonComps/SelectField";
@@ -79,24 +80,19 @@ export default function ProductList() {
         </div> },
     ];
 
-    return <section className="space-y-3">
+    return <section className="space-y-4">
+        <AdminListHeader title="Products" description="Manage your product catalog."
+            addAction={hasPermission(user, permission.ADD) ? { label: "Add Product", href: "/products/add" } : undefined} />
         <ProductCsvActions canImport={hasPermission(user, permission.IMPORT)} canExport={hasPermission(user, permission.EXPORT)}
-            heading={<>
-                <h1 className="mr-1 text-2xl font-normal tracking-tight">Products</h1>
-                {hasPermission(user, permission.ADD) &&
-                    <Button variant="outline" size="sm" className="rounded-sm" nativeButton={false} render={<Link href="/products/add" />}>Add New</Button>}
-            </>}
             onImported={() => { if (pagination.pageIndex > 0) resetPagination(); else void result.refetch().catch((error) => toast.error(getGraphQLError(error))); }} />
-        <nav aria-label="Filter products by status" className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-sm">
-            {[{ value: null, label: "All" }, ...statuses].map(({ value, label }, index) =>
-                <div key={label} className="flex items-center gap-2">
-                    {index > 0 && <span aria-hidden="true" className="text-slate-400">|</span>}
-                    <button type="button" aria-pressed={filters.status === value}
-                        className="rounded-sm text-brand-blue-dark hover:underline focus-visible:outline-2 focus-visible:outline-brand-blue aria-pressed:font-semibold aria-pressed:text-slate-900"
-                        onClick={() => { setFilters((previous) => ({ ...previous, status: value })); resetPagination(); }}>
-                        {label}
-                    </button>
-                </div>)}
+        <nav aria-label="Filter products by status" className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1.5">
+            {[{ value: null, label: "All products" }, ...statuses].map(({ value, label }) =>
+                <Button key={label} type="button" variant={filters.status === value ? "secondary" : "ghost"} size="sm"
+                    className={filters.status === value ? "bg-blue-50 text-brand-blue-dark" : "text-slate-600"}
+                    aria-pressed={filters.status === value}
+                    onClick={() => { setFilters((previous) => ({ ...previous, status: value })); resetPagination(); }}>
+                    {label}
+                </Button>)}
         </nav>
         <DataTable data={page?.data ?? []} columns={columns} isLoading={result.loading && !result.previousData}
             isError={result.error || choices.error} noResultsText="No products found." SearchOption onSearchChange={search}

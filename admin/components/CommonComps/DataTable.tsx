@@ -130,9 +130,9 @@ export default function DataTable<TData>({
                     </p>
                 </div>
             ) : (
-                <div className={compact ? "w-full rounded-sm border border-slate-300 bg-white" : "w-full rounded-lg border bg-white shadow-sm"}>
+                <div className={compact ? "w-full rounded-xl border border-slate-200 bg-white shadow-sm" : "w-full rounded-lg border bg-white shadow-sm"}>
                     {!hideTopBar && (
-                        <div className={compact ? "flex flex-wrap items-end justify-between gap-3 border-b p-2.5" : "flex flex-col gap-3 border-b p-4"}>
+                        <div className={compact ? "flex flex-wrap items-end justify-between gap-3 border-b p-3" : "flex flex-col gap-3 border-b p-4"}>
                             {toolbar}
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 {SearchOption ? (
@@ -143,7 +143,7 @@ export default function DataTable<TData>({
                                             aria-label={searchPlaceholder}
                                             value={globalFilter}
                                             onChange={(e) => setGlobalFilter(e.target.value)}
-                                            className={compact ? "h-9 rounded-sm bg-white pl-8" : "pl-8 bg-[#eef1f5]"}
+                                            className={compact ? "h-9 rounded-md bg-white pl-8" : "pl-8 bg-[#eef1f5]"}
                                         />
                                     </div>
                                 ) : (

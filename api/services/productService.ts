@@ -2,6 +2,7 @@ import { Prisma } from "../generated/prisma/client.js";
 import prisma from "../lib/prisma.js";
 import { catalogPage, catalogPageSize, catalogSlug, catalogText, invalidCatalogInput } from "./catalogService.js";
 import { order, productWrite } from "./attributeService.js";
+import { productDescription } from "./productDescription.js";
 
 type ProductType = "SIMPLE" | "VARIABLE";
 type ProductStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -138,7 +139,7 @@ export async function saveProduct(id: number | null, input: ProductInput) {
         name, slug: catalogSlug(input.slug?.trim() || name, 191), type: input.type, status: input.status,
         brandId: input.brandId ?? null, taxClassId: input.taxClassId ?? null,
         shortDescription: catalogText(input.shortDescription, "Short description", 500),
-        description: catalogText(input.description, "Description", 20000),
+        description: productDescription(input.description),
         seoTitle: catalogText(input.seoTitle, "SEO title", 160),
         metaDescription: catalogText(input.metaDescription, "Meta description", 320),
     };

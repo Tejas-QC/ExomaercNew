@@ -1,10 +1,11 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
-import { ChevronDown, Fingerprint, Layers3, Settings2, Truck } from "lucide-react";
+import { ChevronDown, Fingerprint, Layers3, Settings2, Trash2, Truck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import slugify from "slugify";
 import { toast } from "sonner";
 import Breadcrumb from "@/components/CommonComps/Breadcrumb";
 import MediaPicker from "@/components/Catalog/MediaPicker";
@@ -19,6 +20,7 @@ import { hasPermission, PERMISSIONS } from "@/utils/hasPermission";
 import { getGraphQLError } from "@/utils/graphqlError";
 import ProductGallery from "./ProductGallery";
 import ProductPanel from "./ProductPanel";
+import ProductDescriptionEditor from "./ProductDescriptionEditor";
 import { statuses } from "./productLabels";
 
 const emptyVariant = (optionValueIds: number[] = []): Variant => ({
@@ -53,10 +55,12 @@ export default function ProductEditor({ id }: { id?: number }) {
     if (id && !result.data?.catalogProduct) return <p>This product could not be found.</p>;
     if (!choices.data) return null;
     return <ProductForm key={id ?? "new"} product={result.data?.catalogProduct} choices={choices.data}
-        canBrowse={hasPermission(user, PERMISSIONS.MEDIA.VIEW)} />;
+        canBrowse={hasPermission(user, PERMISSIONS.MEDIA.VIEW)} canUpload={hasPermission(user, PERMISSIONS.MEDIA.ADD)} />;
 }
 
-function ProductForm({ product, choices, canBrowse }: { product?: Product | null; choices: ProductChoices; canBrowse: boolean }) {
+function ProductForm({ product, choices, canBrowse, canUpload }: {
+    product?: Product | null; choices: ProductChoices; canBrowse: boolean; canUpload: boolean;
+}) {
     const router = useRouter();
     const [form, setForm] = useState<Omit<Product, "id">>(product ?? emptyProduct);
     const [activeSection, setActiveSection] = useState<ProductSection>("general");
@@ -112,6 +116,7 @@ function ProductForm({ product, choices, canBrowse }: { product?: Product | null
     }
 
     const heading = product ? "Edit Product" : "Add New Product";
+    const slug = slugify(form.slug.trim() || form.name.trim(), { lower: true, strict: true, trim: true });
     const simple = form.type === "SIMPLE";
     const simpleVariant = simple ? form.variants[0] : undefined;
     const sections = productSections.filter(({ id }) =>
@@ -124,23 +129,27 @@ function ProductForm({ product, choices, canBrowse }: { product?: Product | null
 
     return <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-2xl font-normal tracking-tight">{heading}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{heading}</h1>
             <Breadcrumb items={[{ label: "Products", href: "/products" }, { label: heading }]} />
         </div>
-        <form onSubmit={submit} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_18.5rem]">
+        <form onSubmit={submit} className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] min-[1500px]:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="min-w-0 space-y-4">
-                <div className="[&_input]:h-12 [&_input]:rounded-sm [&_input]:text-lg">
+                <div className="[&_input]:h-12 [&_input]:rounded-lg [&_input]:text-base">
                     <InputField label="Product name" required value={form.name} placeholder="Enter product name"
                         onChange={(event) => change("name", event.target.value)} />
                 </div>
                 <div className="max-w-lg">
                     <InputField label="Slug" value={form.slug} placeholder="Generated from the product name"
                         onChange={(event) => change("slug", event.target.value)} />
+                    <p className="mt-2 flex flex-wrap items-baseline gap-2 text-sm text-slate-600">
+                        <span className="font-medium text-slate-700">Permalink</span>
+                        <code className="break-all rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-800">
+                            /products/{slug || "product-slug"}
+                        </code>
+                    </p>
                 </div>
                 <ProductPanel title="Product description">
-                    <div className="[&_textarea]:min-h-40">
-                        <TextareaField label="Description" value={form.description ?? ""} onChange={(event) => change("description", event.target.value)} />
-                    </div>
+                    <ProductDescriptionEditor value={form.description ?? ""} onChange={(html) => change("description", html)} />
                 </ProductPanel>
                 <ProductPanel title="Product data" flush action={<div className="w-44">
                     <SelectField label="Product type" hideLabel value={form.type} isClearable={false} disabled={Boolean(product)}
@@ -151,11 +160,11 @@ function ProductForm({ product, choices, canBrowse }: { product?: Product | null
                             setActiveSection("general");
                         }} />
                 </div>}>
-                    <div className="grid min-w-0 sm:grid-cols-[8.75rem_minmax(0,1fr)] xl:grid-cols-[10.5rem_minmax(0,1fr)]">
-                        <nav aria-label="Product data sections" className="flex flex-wrap content-start border-b border-slate-200 bg-slate-50 sm:flex-col sm:border-r sm:border-b-0">
+                    <div className="grid min-w-0 lg:grid-cols-[9rem_minmax(0,1fr)] xl:grid-cols-[10.5rem_minmax(0,1fr)]">
+                        <nav aria-label="Product data sections" className="flex flex-wrap content-start gap-1 border-b border-slate-200 bg-slate-50 p-2 lg:flex-col lg:border-r lg:border-b-0">
                             {sections.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-pressed={id === currentSection}
                                 onClick={() => setActiveSection(id)}
-                                className="flex items-center gap-2 border-b border-slate-200 px-3 py-2.5 text-left text-sm text-brand-blue-dark hover:bg-slate-100 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand-blue aria-pressed:bg-slate-200 aria-pressed:font-semibold aria-pressed:text-slate-900">
+                                className="flex items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand-blue aria-pressed:bg-blue-50 aria-pressed:font-semibold aria-pressed:text-brand-blue-dark">
                                 <Icon className="size-4 shrink-0" aria-hidden="true" />{label}
                             </button>)}
                         </nav>
@@ -202,9 +211,9 @@ function ProductForm({ product, choices, canBrowse }: { product?: Product | null
                                             {(["identifiers", "pricing", "shipping"] as const).map((section) =>
                                                 <VariantFields key={section} variant={variant} section={section} onChange={(fields) => changeVariant(index, fields)} />)}
                                         </div>
-                                        <ProductGallery images={variant.images} onChange={(images) => changeVariant(index, { images })} canBrowse={canBrowse} />
+                                        <ProductGallery images={variant.images} onChange={(images) => changeVariant(index, { images })} canBrowse={canBrowse} canUpload={canUpload} />
                                         <Button type="button" variant="destructive"
-                                            onClick={() => change("variants", form.variants.filter((_, i) => index !== i))}>Remove Variation</Button>
+                                            onClick={() => change("variants", form.variants.filter((_, i) => index !== i))}><Trash2 aria-hidden="true" />Remove Variation</Button>
                                     </div>
                                 </details>)}
                             </div>}
@@ -224,13 +233,13 @@ function ProductForm({ product, choices, canBrowse }: { product?: Product | null
                     {product?.status !== "PUBLISHED" && <Button type="submit" value="DRAFT" variant="outline" size="sm" disabled={loading}>Save Draft</Button>}
                     <SelectField label="Status" value={form.status} isClearable={false} options={statuses}
                         onChange={(value) => change("status", value as Product["status"])} />
-                    <div className="-mx-3 -mb-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-3 py-2.5">
-                        <Link href="/products" className="text-sm text-slate-700 underline hover:text-brand-blue-dark">Cancel</Link>
+                    <div className="-mx-4 -mb-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 rounded-b-xl bg-slate-50 px-4 py-3">
+                        <Button variant="outline" nativeButton={false} render={<Link href="/products" />}>Cancel</Button>
                         <Button type="submit" value={mainActionStatus} disabled={loading}>{loading ? "Saving…" : submitLabel}</Button>
                     </div>
                 </ProductPanel>
                 <ProductPanel title="Product image">
-                    <MediaPicker label="Set product image" value={form.images[0] ?? null} canBrowse={canBrowse}
+                    <MediaPicker label="Set product image" value={form.images[0] ?? null} canBrowse={canBrowse} canUpload={canUpload}
                         onChange={(image) => setForm((previous) => ({
                             ...previous,
                             images: image ? [image, ...previous.images.slice(1).filter((item) => item.id !== image.id)]
@@ -240,7 +249,7 @@ function ProductForm({ product, choices, canBrowse }: { product?: Product | null
                 <ProductPanel title="Product gallery">
                     <ProductGallery images={form.images.slice(1)} onChange={(images) => setForm((previous) => ({
                         ...previous, images: previous.images.length ? [previous.images[0], ...images.filter(({ id }) => id !== previous.images[0].id)] : images,
-                    }))} canBrowse={canBrowse} featuredFirst={false} limit={form.images.length ? 29 : 30} />
+                    }))} canBrowse={canBrowse} canUpload={canUpload} featuredFirst={false} limit={29} excludedIds={form.images[0] ? [form.images[0].id] : []} />
                 </ProductPanel>
                 <ProductPanel title="Product categories">
                     <fieldset className="max-h-48 space-y-2 overflow-y-auto">
@@ -259,9 +268,7 @@ function ProductForm({ product, choices, canBrowse }: { product?: Product | null
                     <SelectField label="Brand" value={form.brandId} options={choices.catalogProductBrands}
                         onChange={(value) => change("brandId", selectionId(value))} />
                 </ProductPanel>
-                {simpleVariant && <ProductPanel title="SKU images">
-                    <ProductGallery images={simpleVariant.images} onChange={(images) => changeVariant(0, { images })} canBrowse={canBrowse} />
-                </ProductPanel>}
+
             </aside>
         </form>
     </section>;
