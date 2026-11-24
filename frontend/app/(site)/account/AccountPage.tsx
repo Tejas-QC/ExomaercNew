@@ -126,7 +126,7 @@ export default function AccountPage({ view, token = "", status = "" }: { view: A
           <p className="eyebrow">My account</p>
           <h1 id="account-title">{heading}</h1>
           <p className="account-muted">{verifying ? "Enter your account password to finish verifying your email." : description}</p>
-          {notice && <p className="account-notice" role="status">{notice}</p>}
+          {notice && <p className="account-success" role="status">{notice}</p>}
           {displayError && <p className="account-error" role="alert">{displayError}</p>}
           {view === "reset" && !token ? (
             <p className="account-notice">Open a reset link from your email, or <Link href="/forgot-password">request a new one</Link>.</p>

@@ -118,7 +118,7 @@ export default function AccountDetails({ customer, onRefresh, onSignOut, signing
 
   function feedback(area: "profile" | "addresses") {
     if (result?.area !== area) return null;
-    return <p className={result.error ? "account-error" : "account-notice"} role={result.error ? "alert" : "status"}>{result.message}</p>;
+    return <p className={result.error ? "account-error" : "account-success"} role={result.error ? "alert" : "status"}>{result.message}</p>;
   }
 
   return (

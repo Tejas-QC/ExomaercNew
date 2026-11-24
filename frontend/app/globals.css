@@ -278,9 +278,10 @@ body {
 .account-links { display: flex; flex-wrap: wrap; gap: 0.7rem 1rem; margin-top: 1.25rem; }
 .account-links a, .account-notice a, .text-action { color: var(--green); font-weight: 680; font-size: 0.875rem; }
 .account-links a, .account-notice a { text-decoration: underline; text-underline-offset: 3px; }
-.account-notice, .account-error { padding: 0.75rem 0.9rem; border-radius: 0.25rem; margin-top: 0.85rem; line-height: 1.5; }
+.account-notice, .account-success, .account-error { padding: 0.75rem 0.9rem; border-radius: 0.25rem; margin-top: 0.85rem; line-height: 1.5; }
 .account-notice { background: var(--sage); }
-.account-error { background: #f9e9e6; color: #8d2925; }
+.account-success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.account-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
 
 .account-banner, .account-section-header, .address-title, .address-actions {
   display: flex;

@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import InputField from "@/components/CommonComps/InputField";
 import { toast } from "sonner";
-import { toastStyles } from "@/utils/toastStyles";
 import { useFormHandler } from "@/hooks/useFormHandler";
 import { loginUser, clearError } from "@/store/authSlice";
 import { getGraphQLError } from "@/utils/graphqlError";
@@ -69,10 +68,10 @@ export default function LoginPage({ redirect, }: LoginPageProps) {
                 })
             ).unwrap();
 
-            toast.success("Login successful", toastStyles.success);
+            toast.success("Login successful");
             router.replace(redirect);
         } catch (error) {
-            toast.error(getGraphQLError(error), toastStyles.error);
+            toast.error(getGraphQLError(error));
         }
     };
 

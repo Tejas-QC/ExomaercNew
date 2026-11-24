@@ -13,7 +13,6 @@ import { useFormHandler } from "@/hooks/useFormHandler";
 import { usePermissionGuard } from "@/hooks/usePermissionGuard";
 import { PERMISSIONS } from "@/utils/hasPermission";
 import { getGraphQLError } from "@/utils/graphqlError";
-import { toastStyles } from "@/utils/toastStyles";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import TextareaField from "@/components/CommonComps/TextareaField";
@@ -191,7 +190,7 @@ export default function RoleAddEditPage({ roleId }: { roleId: string; }) {
                     },
                 });
 
-                toast.success("Role created successfully", toastStyles.success);
+                toast.success("Role created successfully");
             } else {
                 await updateRole({
                     variables: {
@@ -202,12 +201,12 @@ export default function RoleAddEditPage({ roleId }: { roleId: string; }) {
                     },
                 });
 
-                toast.success("Role updated successfully", toastStyles.success);
+                toast.success("Role updated successfully");
             }
 
             router.push("/roles");
         } catch (error) {
-            toast.error(getGraphQLError(error), toastStyles.error);
+            toast.error(getGraphQLError(error));
         }
     };
 
