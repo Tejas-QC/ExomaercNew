@@ -3,6 +3,7 @@
 import { useQuery } from "@apollo/client/react";
 import InputField from "@/components/CommonComps/InputField";
 import SelectField from "@/components/CommonComps/SelectField";
+import { Button } from "@/components/ui/button";
 import { COUPONS, PRICING_CHOICES, SAVE_COUPON } from "@/graphql/pricing/pricingOperations";
 import { usePermissionGuard } from "@/hooks/usePermissionGuard";
 import { getGraphQLError } from "@/utils/graphqlError";
@@ -22,6 +23,12 @@ const types = [
     { value: "FREE_SHIPPING", label: "Free shipping" },
 ] satisfies { value: Coupon["type"]; label: string }[];
 
+function generateCouponCode() {
+    const bytes = crypto.getRandomValues(new Uint8Array(8));
+    const suffix = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+    return `SAVE-${suffix}`;
+}
+
 export default function CouponAdmin({ editorId }: { editorId?: number | "add" }) {
     const { user, isLoading } = usePermissionGuard(PERMISSIONS.COUPON.VIEW);
     const allowed = !isLoading && hasPermission(user, PERMISSIONS.COUPON.VIEW);
@@ -39,16 +46,26 @@ export default function CouponAdmin({ editorId }: { editorId?: number | "add" })
                     .map((part) => positiveId(part, "product ID")),
             })}
             fields={(draft, update) => <>
-                <InputField label="Coupon code" value={draft.code} required onChange={(e) => update({ code: e.target.value })} />
+                <div className="grid min-w-0 items-end gap-4 sm:col-span-2 lg:grid-cols-[minmax(0,1.3fr)_repeat(2,minmax(0,1fr))]">
+                    <div className="flex min-w-0 flex-wrap items-end gap-2">
+                        <div className="min-w-0 flex-1">
+                            <InputField label="Coupon code" value={draft.code} required onChange={(e) => update({ code: e.target.value })} />
+                        </div>
+                        {editorId === "add" && <Button type="button" variant="outline" className="h-[42px]"
+                            aria-label="Generate coupon code" onClick={() => update({ code: generateCouponCode() })}>
+                            Generate
+                        </Button>}
+                    </div>
+                    <InputField label="Starts at (UTC)" type="datetime-local" value={draft.startsAt?.slice(0, 16) ?? ""}
+                        onChange={(e) => update({ startsAt: e.target.value ? `${e.target.value}:00Z` : null })} />
+                    <InputField label="Ends at (UTC)" type="datetime-local" value={draft.endsAt?.slice(0, 16) ?? ""}
+                        onChange={(e) => update({ endsAt: e.target.value ? `${e.target.value}:00Z` : null })} />
+                </div>
                 <SelectField label="Discount type" value={draft.type} options={types} isClearable={false}
                     onChange={(value) => { const type = types.find((option) => option.value === value)?.value; if (type) update({ type }); }} />
                 {draft.type !== "FREE_SHIPPING" && <InputField label={draft.type === "FIXED" ? "Amount ($)" : "Percentage (%)"}
                     value={draft.value} required onChange={(e) => update({ value: e.target.value })} />}
                 <InputField label="Minimum eligible spend" value={draft.minimumSpend ?? ""} onChange={(e) => update({ minimumSpend: e.target.value })} />
-                <InputField label="Starts at (UTC)" type="datetime-local" value={draft.startsAt?.slice(0, 16) ?? ""}
-                    onChange={(e) => update({ startsAt: e.target.value ? `${e.target.value}:00Z` : null })} />
-                <InputField label="Ends at (UTC)" type="datetime-local" value={draft.endsAt?.slice(0, 16) ?? ""}
-                    onChange={(e) => update({ endsAt: e.target.value ? `${e.target.value}:00Z` : null })} />
                 <InputField label="Total usage limit" type="number" min={1} value={draft.usageLimit ?? ""}
                     onChange={(e) => update({ usageLimit: e.target.value ? Number(e.target.value) : null })} />
                 <InputField label="Per-customer limit" type="number" min={1} value={draft.perCustomerLimit ?? ""}
