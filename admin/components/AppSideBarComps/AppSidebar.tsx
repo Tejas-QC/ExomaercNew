@@ -107,6 +107,12 @@ export default function AppSidebar() {
             permission: PERMISSIONS.ADMIN.VIEW,
         },
         {
+            title: "Customers",
+            url: "/customers",
+            icon: Users,
+            permission: PERMISSIONS.CUSTOMER.VIEW,
+        },
+        {
             title: "Settings",
             icon: Settings,
             permission: PERMISSIONS.NO_PERMISSION,

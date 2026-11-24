@@ -1,8 +1,16 @@
+import { GraphQLError } from "graphql";
 import fs from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 import { Readable } from "stream";
 import { env } from "../utils/env.js";
+
+export type ImageUpload = Promise<{
+    mimetype: string;
+    createReadStream: () => Readable;
+}>;
+
+const PROFILE_IMAGE_LIMIT = 2 * 1024 * 1024;
 
 class StorageService {
     private uploadDir = path.resolve("uploads");
@@ -11,16 +19,21 @@ class StorageService {
      * Convert upload stream to Buffer.
      */
     private async streamToBuffer(
-        stream: Readable
+        stream: Readable,
+        maxBytes = Infinity,
     ): Promise<Buffer> {
         const chunks: Buffer[] = [];
 
+        let size = 0;
         for await (const chunk of stream) {
-            chunks.push(
-                Buffer.isBuffer(chunk)
-                    ? chunk
-                    : Buffer.from(chunk)
-            );
+            const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+            size += buffer.length;
+            if (size > maxBytes) {
+                throw new GraphQLError("Profile images must be 2 MB or smaller.", {
+                    extensions: { code: "BAD_USER_INPUT" },
+                });
+            }
+            chunks.push(buffer);
         }
 
         return Buffer.concat(chunks);
@@ -40,43 +53,35 @@ class StorageService {
             createReadStream,
         } = upload;
 
-        // Get extension
-        const extension = path.extname(filename);
+        const buffer = await this.streamToBuffer(createReadStream());
+        return this.writeBuffer(buffer, folder, path.extname(filename));
+    }
 
-        // Generate unique filename
-        const fileName = `${randomUUID()}${extension}`;
+    /** Saves a validated customer profile image using a server-chosen extension. */
+    async uploadCustomerProfileImage(file: ImageUpload): Promise<string> {
+        const { mimetype, createReadStream } = await file;
+        const buffer = await this.streamToBuffer(createReadStream(), PROFILE_IMAGE_LIMIT);
+        const jpeg = buffer.length >= 4 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+        const png = buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+        const webp = buffer.length >= 12 && buffer.toString("ascii", 0, 4) === "RIFF" &&
+            buffer.toString("ascii", 8, 12) === "WEBP";
+        let extension: string;
+        if (mimetype === "image/jpeg" && jpeg) extension = ".jpg";
+        else if (mimetype === "image/png" && png) extension = ".png";
+        else if (mimetype === "image/webp" && webp) extension = ".webp";
+        else {
+            throw new GraphQLError("Choose a valid JPEG, PNG, or WebP image.", {
+                extensions: { code: "BAD_USER_INPUT" },
+            });
+        }
+        return this.writeBuffer(buffer, "customer-profile-images", extension);
+    }
 
-        // Example:
-        // files/550e8400-e29b-41d4-a716-446655440000.jpg
-        const key = `${folder}/${fileName}`;
-
-        // Full local path
-        const filePath = path.join(
-            this.uploadDir,
-            key
-        );
-
-        // Create directory if it doesn't exist
-        await fs.mkdir(
-            path.dirname(filePath),
-            {
-                recursive: true,
-            }
-        );
-
-        // Read upload stream
-        const stream = createReadStream();
-
-        // Convert stream to buffer
-        const buffer =
-            await this.streamToBuffer(stream);
-
-        // Save file
-        await fs.writeFile(
-            filePath,
-            buffer
-        );
-
+    private async writeBuffer(buffer: Buffer, folder: string, extension: string): Promise<string> {
+        const key = `${folder}/${randomUUID()}${extension}`;
+        const filePath = path.join(this.uploadDir, key);
+        await fs.mkdir(path.dirname(filePath), { recursive: true });
+        await fs.writeFile(filePath, buffer);
         return key;
     }
 

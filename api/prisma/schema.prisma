@@ -112,18 +112,44 @@ model Customer {
   id           Int           @id @default(autoincrement())
   firstName    String        @map("first_name") @db.Text
   lastName     String        @map("last_name") @db.Text
-  email        String        @db.Text
+  email        String        @unique @db.VarChar(254)
   password     String
   profileImage String?
-  phoneCode    String        @map("phone_code") @db.VarChar(10)
-  phone        String        @db.Text
+  phoneCode    String?       @map("phone_code") @db.VarChar(10)
+  phone        String?       @db.Text
   isActive     Boolean       @default(true)
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   deletedAt    DateTime?
   customerOtps CustomerOtp[]
+  addresses    CustomerAddress[]
+  sessionVersion Int         @default(0) @map("session_version")
 
   @@map("customers")
+}
+
+model CustomerAddress {
+  id           Int      @id @default(autoincrement())
+  customerId   Int      @map("customer_id")
+  addressName  String   @map("address_name") @db.VarChar(80)
+  firstName    String   @map("first_name") @db.VarChar(100)
+  lastName     String   @map("last_name") @db.VarChar(100)
+  companyName  String?  @map("company_name") @db.VarChar(120)
+  addressLine1 String   @map("address_line_1") @db.VarChar(200)
+  addressLine2 String?  @map("address_line_2") @db.VarChar(200)
+  city         String   @db.VarChar(100)
+  state        String?  @db.VarChar(100)
+  postalCode   String?  @map("postal_code") @db.VarChar(24)
+  countryCode  String   @map("country_code") @db.Char(2)
+  phoneCode    String?  @map("phone_code") @db.VarChar(10)
+  phone        String?  @db.VarChar(32)
+  isDefault    Boolean  @default(false) @map("is_default")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, id])
+  @@map("customer_addresses")
 }
 
 model CustomerOtp {
@@ -138,5 +164,6 @@ model CustomerOtp {
 
   @@index([customerId])
   @@index([type])
+  @@index([type, otp])
   @@map("customer_otps")
 }
