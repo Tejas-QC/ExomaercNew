@@ -6,6 +6,7 @@ import { ArrowLeftRight, Bell, PackagePlus } from "lucide-react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import AdminListHeader from "@/components/CommonComps/AdminListHeader";
+import Breadcrumb from "@/components/CommonComps/Breadcrumb";
 import DataTable from "@/components/CommonComps/DataTable";
 import SelectField from "@/components/CommonComps/SelectField";
 import TableActions from "@/components/CommonComps/TableActions";
@@ -92,7 +93,8 @@ export default function InventoryList() {
     });
 
     return <section className="space-y-4">
-        <AdminListHeader title="Inventory" description="Track and manage stock by SKU and location." />
+        <AdminListHeader title="Inventory" description="Track and manage stock by SKU and location."
+            breadcrumb={<Breadcrumb items={[{ label: "Dashboard", href: "/" }, { label: "Inventory" }]} />} />
         {target && <StockActionForm key={target.operationKey} {...target} locations={locations} onClose={() => setTarget(null)} onSaved={() => {
             setTarget(null);
             if (pagination.pageIndex > 0) resetPagination();

@@ -4,6 +4,7 @@ import { useQuery } from "@apollo/client/react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useCallback, useState } from "react";
 import AdminListHeader from "@/components/CommonComps/AdminListHeader";
+import Breadcrumb from "@/components/CommonComps/Breadcrumb";
 import DataTable from "@/components/CommonComps/DataTable";
 import InputField from "@/components/CommonComps/InputField";
 import SelectField from "@/components/CommonComps/SelectField";
@@ -55,7 +56,8 @@ export default function StockHistory() {
     const page = result.data?.inventoryHistory;
 
     return <section className="space-y-4">
-        <AdminListHeader title="Stock History" description="Review stock movements by SKU and location." />
+        <AdminListHeader title="Stock History" description="Review stock movements by SKU and location."
+            breadcrumb={<Breadcrumb items={[{ label: "Dashboard", href: "/" }, { label: "Stock History" }]} />} />
         <DataTable columns={columns} data={invalidRange ? [] : page?.data ?? []}
             isLoading={result.loading} isError={result.error || locations.error}
             noResultsText={invalidRange ? "The end date must be on or after the start date." : "No stock movements found."}

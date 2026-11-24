@@ -5,6 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useCallback, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import AdminListHeader from "@/components/CommonComps/AdminListHeader";
+import Breadcrumb from "@/components/CommonComps/Breadcrumb";
 import DataTable from "@/components/CommonComps/DataTable";
 import FormActions from "@/components/CommonComps/FormActions";
 import InputField from "@/components/CommonComps/InputField";
@@ -80,6 +81,7 @@ export default function StockLocations() {
 
     return <section className="space-y-4">
         <AdminListHeader title="Stock Locations" description="Manage the locations where you hold stock."
+            breadcrumb={<Breadcrumb items={[{ label: "Dashboard", href: "/" }, { label: "Stock Locations" }]} />}
             addAction={{ label: "Add Location", onClick: () => setForm(emptyForm), disabled: busy }} />
         {form && <form onSubmit={submit} className="space-y-4 rounded-lg border bg-background p-5 shadow-sm">
             <h2 className="text-base font-semibold">{form.id ? "Edit Location" : "Add Location"}</h2>
