@@ -122,10 +122,10 @@ export default function AccountDetails({ customer, onRefresh, onSignOut, signing
   }
 
   return (
-    <main className="account-main page-width">
+    <main id="main-content" tabIndex={-1} className="account-main page-width">
       <header className="account-banner">
         <div>
-          <p>My Account</p>
+          <p className="eyebrow">My account</p>
           <h1>Hi, {customer.firstName}.</h1>
         </div>
         <button className="store-button secondary" disabled={disabled} onClick={() => void onSignOut()}>
@@ -139,8 +139,10 @@ export default function AccountDetails({ customer, onRefresh, onSignOut, signing
           <p className="account-muted">Keep your contact details up to date.</p>
           {feedback("profile")}
           <form className="account-form" onSubmit={saveProfile}>
-            <label>First name<input name="firstName" defaultValue={customer.firstName} autoComplete="given-name" required maxLength={100} /></label>
-            <label>Last name<input name="lastName" defaultValue={customer.lastName} autoComplete="family-name" required maxLength={100} /></label>
+            <div className="account-fields">
+              <label>First name<input name="firstName" defaultValue={customer.firstName} autoComplete="given-name" required maxLength={100} /></label>
+              <label>Last name<input name="lastName" defaultValue={customer.lastName} autoComplete="family-name" required maxLength={100} /></label>
+            </div>
             <label>Email address<input readOnly type="email" value={customer.email} /></label>
             <DialCode value={customer.phoneCode} />
             <label>Phone number<input name="phone" type="tel" defaultValue={customer.phone ?? ""} autoComplete="tel-national" maxLength={32} /></label>
@@ -155,7 +157,7 @@ export default function AccountDetails({ customer, onRefresh, onSignOut, signing
               <p className="account-muted">Name each address and choose one as your default.</p>
             </div>
             <button type="button" className="store-button" disabled={disabled || editing !== null}
-              onClick={() => { setRemoving(null); setEditing("new"); }}>Add address</button>
+              onClick={() => { setRemoving(null); setEditing("new"); }}>+ Add address</button>
           </div>
           {feedback("addresses")}
           {editing !== null && (

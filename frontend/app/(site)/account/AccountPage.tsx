@@ -127,7 +127,7 @@ export default function AccountPage({ view, token, status }: { view: AccountView
     }
   }
 
-  if (loading) return <main className="account-main page-width"><p role="status">Loading your account…</p></main>;
+  if (loading) return <main id="main-content" tabIndex={-1} className="account-main page-width"><p role="status">Loading your account…</p></main>;
   if (customer && view === "login") {
     return <AccountDetails customer={customer} onRefresh={reloadCustomer} onSignOut={signOut} signingOut={busy} signOutError={error} />;
   }
@@ -138,14 +138,10 @@ export default function AccountPage({ view, token, status }: { view: AccountView
   const needsPassword = view === "login" || view === "register" || view === "reset" || verifying;
 
   return (
-    <main className="account-main page-width">
+    <main id="main-content" tabIndex={-1} className="account-main page-width">
       <div className="auth-layout">
-        <div className="auth-brand">
-          <p>Exomaerc</p>
-          <h2>Your shopping, in one place.</h2>
-          <p>Save Home, Office, or wherever you’d like your order to go.</p>
-        </div>
         <section className="auth-panel" aria-labelledby="account-title">
+          <p className="eyebrow">My account</p>
           <h1 id="account-title">{heading}</h1>
           <p className="account-muted">{verifying ? "Enter your account password to finish verifying your email." : description}</p>
           {notice && <p className="account-notice" role="status">{notice}</p>}

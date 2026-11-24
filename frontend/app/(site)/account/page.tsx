@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import StoreHeader from "../../../components/layout/StoreHeader";
 import AccountPage, { type AccountView } from "./AccountPage";
 
 export const metadata: Metadata = {
@@ -17,11 +16,5 @@ export default async function Page({ searchParams }: {
   const token = typeof query.token === "string" ? query.token : "";
   const status = typeof query.status === "string" ? query.status : "";
 
-  return (
-    <div className="storefront">
-      <StoreHeader />
-      <AccountPage key={`${view}:${token}`} view={view} token={token} status={status} />
-      <footer className="site-footer page-width">Exomaerc</footer>
-    </div>
-  );
+  return <AccountPage key={`${view}:${token}`} view={view} token={token} status={status} />;
 }
