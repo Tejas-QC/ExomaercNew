@@ -29,6 +29,8 @@ const catalogSchema = `#graphql
         tags: [MediaTag!]!
         categoryImages: [MediaReference!]!
         brandLogos: [MediaReference!]!
+        productImages: [MediaReference!]!
+        variantImages: [MediaReference!]!
     }
 
     type MediaPage {

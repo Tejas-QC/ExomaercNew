@@ -13,6 +13,10 @@ const catalogResolver = {
     CatalogImage: { url },
     MediaAsset: {
         url,
+        productImages: (asset: { productImages: { product: { id: number; name: string } }[] }) =>
+            asset.productImages.map(({ product }) => product),
+        variantImages: (asset: { variantImages: { variant: { id: number; sku: string } }[] }) =>
+            asset.variantImages.map(({ variant }) => ({ id: variant.id, name: variant.sku })),
         tags: (asset: { tags: Array<{ mediaTag: { name: string; slug: string } }> }) =>
             asset.tags.map(({ mediaTag }) => mediaTag),
     },

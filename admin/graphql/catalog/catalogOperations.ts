@@ -10,6 +10,8 @@ export type MediaAsset = CatalogImage & {
     tags: { name: string; slug: string }[];
     categoryImages: { id: number; name: string }[];
     brandLogos: { id: number; name: string }[];
+    productImages: { id: number; name: string }[];
+    variantImages: { id: number; name: string }[];
 };
 
 type CatalogEntry = {
@@ -38,6 +40,8 @@ const MEDIA_FIELDS = gql`
         tags { name slug }
         categoryImages { id name }
         brandLogos { id name }
+        productImages { id name }
+        variantImages { id name }
     }
 `;
 const BRAND_FIELDS = gql`

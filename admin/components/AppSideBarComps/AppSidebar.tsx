@@ -114,6 +114,12 @@ export default function AppSidebar() {
             permission: PERMISSIONS.CUSTOMER.VIEW,
         },
         {
+            title: "Products", url: "/products", icon: Package, permission: PERMISSIONS.PRODUCT.VIEW,
+        },
+        {
+            title: "Attributes", url: "/attributes", icon: ListSortAscending, permission: PERMISSIONS.ATTRIBUTE.VIEW,
+        },
+        {
             title: "Media Library", url: "/media", icon: Images, permission: PERMISSIONS.MEDIA.VIEW,
         },
         {

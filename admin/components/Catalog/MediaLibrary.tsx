@@ -67,7 +67,9 @@ export default function MediaLibrary() {
         { id: "references", header: "Used by", cell: ({ row }) => (
             <div className="max-w-64 whitespace-normal">
                 {[...row.original.categoryImages.map(({ name }) => `Category: ${name}`),
-                    ...row.original.brandLogos.map(({ name }) => `Brand: ${name}`)].join(", ") || "—"}
+                    ...row.original.brandLogos.map(({ name }) => `Brand: ${name}`),
+                    ...row.original.productImages.map(({ name }) => `Product: ${name}`),
+                    ...row.original.variantImages.map(({ name }) => `Variant: ${name}`)].join(", ") || "—"}
             </div>
         ) },
         { id: "actions", header: "Actions", cell: ({ row }) => (

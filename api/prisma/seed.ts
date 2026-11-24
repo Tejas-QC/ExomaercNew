@@ -25,7 +25,7 @@ async function main() {
         "List Media", "Add Media", "Edit Media", "Delete Media",
         "List Brands", "Add Brands", "Edit Brands", "Delete Brands",
         "List General Settings", "Edit General Settings",
-        "List Products", "Add Products", "Edit Products", "Delete Products",
+        "List Products", "Add Products", "Edit Products", "Delete Products", "Import Products", "Export Products",
         "List Categories", "Add Categories", "Edit Categories", "Delete Categories",
         "List Attributes", "Add Attributes", "Edit Attributes", "Delete Attributes",
     ];
@@ -48,6 +48,10 @@ async function main() {
             }),
         ),
     );
+
+    for (const [slug, name] of [["standard", "Standard"], ["zero-rated", "Zero-rated"]]) {
+        await prisma.taxClass.upsert({ where: { slug }, update: {}, create: { slug, name } });
+    }
 
     const email = process.env.SEED_ADMIN_EMAIL?.trim();
 
