@@ -147,6 +147,8 @@ export const PERMISSIONS = {
         DELETE: "delete-coupons",
     },
 
+    SHIPPING: { VIEW: "list-shipping", EDIT: "edit-shipping" },
+    PRICING_PREVIEW: "preview-pricing",
     TAX: {
         VIEW: "list-taxes",
         ADD: "add-taxes",
@@ -184,6 +186,8 @@ export type Permission =
     | (typeof PERMISSIONS.ASSESSMENT)[keyof typeof PERMISSIONS.ASSESSMENT]
     | (typeof PERMISSIONS.ASSESSMENT_PURCHASE)[keyof typeof PERMISSIONS.ASSESSMENT_PURCHASE]
     | (typeof PERMISSIONS.COUPON)[keyof typeof PERMISSIONS.COUPON]
+    | (typeof PERMISSIONS.SHIPPING)[keyof typeof PERMISSIONS.SHIPPING]
+    | typeof PERMISSIONS.PRICING_PREVIEW
     | (typeof PERMISSIONS.TAX)[keyof typeof PERMISSIONS.TAX];
 
 export interface User {

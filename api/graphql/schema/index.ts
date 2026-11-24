@@ -1,3 +1,4 @@
+import pricingSchema from "./pricingSchema.js";
 import inventorySchema from "./inventorySchema.js";
 import productSchema from "./productSchema.js";
 import catalogSchema from "./catalogSchema.js";
@@ -18,6 +19,7 @@ const typeDefs = `#graphql
   ${catalogSchema}
   ${productSchema}
   ${inventorySchema}
+  ${pricingSchema}
 `;
 
 export default typeDefs;

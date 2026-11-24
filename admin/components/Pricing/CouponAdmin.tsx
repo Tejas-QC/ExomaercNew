@@ -1,0 +1,73 @@
+"use client";
+
+import { useQuery } from "@apollo/client/react";
+import InputField from "@/components/CommonComps/InputField";
+import SelectField from "@/components/CommonComps/SelectField";
+import { COUPONS, PRICING_CHOICES, SAVE_COUPON } from "@/graphql/pricing/pricingOperations";
+import { usePermissionGuard } from "@/hooks/usePermissionGuard";
+import { getGraphQLError } from "@/utils/graphqlError";
+import { hasPermission, PERMISSIONS } from "@/utils/hasPermission";
+import PricingRuleList from "./PricingRuleList";
+import { ActiveField, positiveId, type PricingChoices } from "./PricingFields";
+
+type Coupon = { id?: number; code: string; type: "PERCENTAGE" | "FIXED" | "FREE_SHIPPING"; value: string; minimumSpend: string | null;
+    startsAt: string | null; endsAt: string | null; usageLimit: number | null; perCustomerLimit: number | null;
+    isActive: boolean; canCombine: boolean; productIds: number[]; categoryIds: number[]; productText?: string };
+const empty: Coupon = { code: "", type: "PERCENTAGE", value: "", minimumSpend: null, startsAt: null, endsAt: null,
+    usageLimit: null, perCustomerLimit: null, isActive: true, canCombine: false, productIds: [], categoryIds: [] };
+const types = [
+    { value: "PERCENTAGE", label: "Percentage off" },
+    { value: "FIXED", label: "Fixed amount off" },
+    { value: "FREE_SHIPPING", label: "Free shipping" },
+] satisfies { value: Coupon["type"]; label: string }[];
+
+export default function CouponAdmin() {
+    const { user, isLoading } = usePermissionGuard(PERMISSIONS.COUPON.VIEW);
+    const allowed = !isLoading && hasPermission(user, PERMISSIONS.COUPON.VIEW);
+    const choices = useQuery<{ pricingChoices: PricingChoices }>(PRICING_CHOICES, { skip: !allowed, fetchPolicy: "no-cache" });
+    if (!allowed) return null;
+    return <div className="space-y-4">
+        {choices.error && <p role="alert" className="text-destructive">{getGraphQLError(choices.error)}</p>}
+        <PricingRuleList title="Discount Coupons" description="Manage coupon eligibility, limits, and discounts." name="Coupon"
+            query={COUPONS} queryKey="pricingCoupons" mutation={SAVE_COUPON} empty={empty} canEdit={hasPermission(user, PERMISSIONS.COUPON.EDIT)}
+            match={(row, search) => row.code.toLowerCase().includes(search)}
+            columns={[
+                { accessorKey: "code", header: "Code" },
+                { id: "type", header: "Type", cell: ({ row }) => types.find(({ value }) => value === row.original.type)?.label },
+                { id: "value", header: "Value", cell: ({ row }) => row.original.type === "FREE_SHIPPING" ? "—" :
+                    `${row.original.type === "FIXED" ? "$" : ""}${row.original.value}${row.original.type === "PERCENTAGE" ? "%" : ""}` },
+                { id: "limit", header: "Usage limit", cell: ({ row }) => row.original.usageLimit ?? "Unlimited" },
+                { id: "active", header: "Status", cell: ({ row }) => row.original.isActive ? "Active" : "Inactive" },
+            ]} toInput={({ id, code, type, value, minimumSpend, startsAt, endsAt, usageLimit, perCustomerLimit, isActive, canCombine,
+                productIds, categoryIds, productText }) => ({
+                id, code, type, value: type === "FREE_SHIPPING" ? "0" : value.trim(), minimumSpend: minimumSpend?.trim() || null,
+                startsAt, endsAt, usageLimit, perCustomerLimit, isActive, canCombine, categoryIds,
+                productIds: productText === undefined ? productIds : productText.split(",").map((part) => part.trim()).filter(Boolean)
+                    .map((part) => positiveId(part, "product ID")),
+            })}
+            fields={(draft, update) => <>
+                <InputField label="Coupon code" value={draft.code} required onChange={(e) => update({ code: e.target.value })} />
+                <SelectField label="Discount type" value={draft.type} options={types} isClearable={false}
+                    onChange={(value) => { const type = types.find((option) => option.value === value)?.value; if (type) update({ type }); }} />
+                {draft.type !== "FREE_SHIPPING" && <InputField label={draft.type === "FIXED" ? "Amount ($)" : "Percentage (%)"}
+                    value={draft.value} required onChange={(e) => update({ value: e.target.value })} />}
+                <InputField label="Minimum eligible spend" value={draft.minimumSpend ?? ""} onChange={(e) => update({ minimumSpend: e.target.value })} />
+                <InputField label="Starts at (UTC)" type="datetime-local" value={draft.startsAt?.slice(0, 16) ?? ""}
+                    onChange={(e) => update({ startsAt: e.target.value ? `${e.target.value}:00Z` : null })} />
+                <InputField label="Ends at (UTC)" type="datetime-local" value={draft.endsAt?.slice(0, 16) ?? ""}
+                    onChange={(e) => update({ endsAt: e.target.value ? `${e.target.value}:00Z` : null })} />
+                <InputField label="Total usage limit" type="number" min={1} value={draft.usageLimit ?? ""}
+                    onChange={(e) => update({ usageLimit: e.target.value ? Number(e.target.value) : null })} />
+                <InputField label="Per-customer limit" type="number" min={1} value={draft.perCustomerLimit ?? ""}
+                    onChange={(e) => update({ perCustomerLimit: e.target.value ? Number(e.target.value) : null })} />
+                <SelectField label="Eligible categories" value={draft.categoryIds} isMulti options={choices.data?.pricingChoices.categories}
+                    onChange={(value) => update({ categoryIds: Array.isArray(value) ? value.map(Number) : [] })} />
+                <InputField label="Eligible product IDs" value={draft.productText ?? draft.productIds.join(", ")}
+                    placeholder="Comma-separated IDs from product edit URLs" onChange={(e) => update({ productText: e.target.value })} />
+                <ActiveField active={draft.isActive} onChange={(isActive) => update({ isActive })} />
+                <SelectField label="Combine with another coupon" value={draft.canCombine ? "yes" : "no"} isClearable={false}
+                    options={[{ value: "no", label: "No" }, { value: "yes", label: "Yes" }]}
+                    onChange={(value) => update({ canCombine: value === "yes" })} />
+            </>} />
+    </div>;
+}

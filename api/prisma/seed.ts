@@ -28,6 +28,7 @@ async function main() {
         "List Products", "Add Products", "Edit Products", "Delete Products", "Import Products", "Export Products",
         "List Categories", "Add Categories", "Edit Categories", "Delete Categories",
         "List Inventory", "Adjust Inventory", "Transfer Inventory", "List Stock History", "Manage Stock Locations",
+        "List Taxes", "Edit Taxes", "List Shipping", "Edit Shipping", "List Coupons", "Edit Coupons", "Preview Pricing",
         "List Attributes", "Add Attributes", "Edit Attributes", "Delete Attributes",
     ];
 

@@ -1,3 +1,4 @@
+import pricingResolver from "./pricingResolver.js";
 import inventoryResolver from "./inventoryResolver.js";
 import productResolver from "./productResolver.js";
 import catalogResolver from "./catalogResolver.js";
@@ -14,6 +15,7 @@ const resolvers = {
   MediaAsset: catalogResolver.MediaAsset,
   CatalogImage: catalogResolver.CatalogImage,
   ...productResolver.types,
+  ...pricingResolver.types,
 
   Query: {
     ...roleResolver.Query,
@@ -23,6 +25,7 @@ const resolvers = {
     ...catalogResolver.Query,
     ...productResolver.Query,
     ...inventoryResolver.Query,
+    ...pricingResolver.Query,
   },
 
   Mutation: {
@@ -33,6 +36,7 @@ const resolvers = {
     ...catalogResolver.Mutation,
     ...productResolver.Mutation,
     ...inventoryResolver.Mutation,
+    ...pricingResolver.Mutation,
     ...adminAuthResolver.Mutation,
   },
 };

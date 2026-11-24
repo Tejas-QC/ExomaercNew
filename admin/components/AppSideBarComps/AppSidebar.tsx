@@ -26,7 +26,9 @@ import {
     Users,
     ShoppingBag,
     CirclePercent,
-    BadgeIndianRupee,
+    TicketPercent,
+    Truck,
+    Calculator,
 } from "lucide-react";
 
 import Image from "next/image";
@@ -151,7 +153,7 @@ export default function AppSidebar() {
                         {
                             title: "Discount Coupons",
                             url: "/coupons",
-                            icon: BadgeIndianRupee,
+                            icon: TicketPercent,
                             permission: PERMISSIONS.COUPON.VIEW,
                         },
                         {
@@ -159,6 +161,18 @@ export default function AppSidebar() {
                             url: "/taxes",
                             icon: CirclePercent,
                             permission: PERMISSIONS.TAX.VIEW,
+                        },
+                        {
+                            title: "Shipping",
+                            url: "/shipping",
+                            icon: Truck,
+                            permission: PERMISSIONS.SHIPPING.VIEW,
+                        },
+                        {
+                            title: "Pricing Preview",
+                            url: "/pricing-preview",
+                            icon: Calculator,
+                            permission: PERMISSIONS.PRICING_PREVIEW,
                         },
                         {
                             title: "General Settings",
