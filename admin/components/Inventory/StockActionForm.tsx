@@ -12,25 +12,24 @@ import { getGraphQLError } from "@/utils/graphqlError";
 
 export type StockAction = "adjust" | "transfer" | "threshold";
 
-const headings = { adjust: "Adjust stock", transfer: "Transfer stock", threshold: "Set low-stock threshold" };
 const movementTypes = [
     { value: "OPENING", label: "Opening stock" },
     { value: "RECEIPT", label: "Receive stock" },
     { value: "ADJUSTMENT", label: "Stock correction" },
 ];
 
-export default function StockActionForm({ row, action, location, locations, operationKey, onClose, onSaved }: {
+export default function StockActionForm({ row, action, location, locations, onClose, onSaved }: {
     row: StockRow; action: StockAction; location: StockLocation; locations: StockLocation[];
-    operationKey: string; onClose: () => void; onSaved: () => void;
+    onClose: () => void; onSaved: () => void;
 }) {
     const mutation = { adjust: ADJUST_STOCK, transfer: TRANSFER_STOCK, threshold: SET_THRESHOLD }[action];
     const [save, { loading }] = useMutation(mutation);
+    const [operationKey, setOperationKey] = useState<string | null>(null);
     const [quantity, setQuantity] = useState(action === "threshold" ? String(row.lowStockThreshold ?? "") : "");
     const [kind, setKind] = useState<string | number | null>("RECEIPT");
     const [destination, setDestination] = useState<number | null>(null);
     const [reason, setReason] = useState("");
     const [reference, setReference] = useState("");
-    const heading = headings[action];
     const minimum = action === "threshold" ? 0 : action === "adjust" && kind === "ADJUSTMENT" ? -2_147_483_647 : 1;
     const parsed = Number(quantity);
     const validQuantity = action === "threshold" && quantity === "" ? true :
@@ -42,11 +41,13 @@ export default function StockActionForm({ row, action, location, locations, oper
     async function submit(event: FormEvent) {
         event.preventDefault();
         if (loading || !canSave) return;
+        const key = operationKey ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+        setOperationKey(key);
         const variantId = row.id;
         const locationId = location.id;
         const variables = {
-            adjust: { input: { variantId, locationId, movementType: kind, quantity: parsed, reason, reference, operationKey } },
-            transfer: { input: { variantId, fromLocationId: locationId, toLocationId: destination, quantity: parsed, reason, operationKey } },
+            adjust: { input: { variantId, locationId, movementType: kind, quantity: parsed, reason, reference, operationKey: key } },
+            transfer: { input: { variantId, fromLocationId: locationId, toLocationId: destination, quantity: parsed, reason, operationKey: key } },
             threshold: { variantId, locationId, threshold: quantity === "" ? null : parsed },
         }[action];
         try {
@@ -59,10 +60,6 @@ export default function StockActionForm({ row, action, location, locations, oper
     }
 
     return <form onSubmit={submit} className="space-y-4 rounded-lg border bg-background p-5 shadow-sm">
-        <div>
-            <h2 className="text-base font-semibold">{heading}</h2>
-            <p className="mt-1 text-sm text-brand-text-subtle">{row.productName} · {row.sku} · {location.name} ({location.code})</p>
-        </div>
         <div className="grid gap-4 sm:grid-cols-2">
             {action === "adjust" && <SelectField label="Movement type" value={kind} options={movementTypes} isClearable={false} disabled={loading}
                 onChange={(value) => setKind(Array.isArray(value) ? null : value)} />}

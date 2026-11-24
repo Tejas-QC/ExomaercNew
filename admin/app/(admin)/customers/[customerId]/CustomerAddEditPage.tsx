@@ -17,7 +17,8 @@ import { usePermissionGuard } from "@/hooks/usePermissionGuard";
 import { getGraphQLError } from "@/utils/graphqlError";
 import { phoneCodeOptions } from "@/utils/phoneCodeOptions";
 import { hasPermission, PERMISSIONS } from "@/utils/hasPermission";
-import CustomerAddresses, { type SavedAddress } from "./CustomerAddresses";
+import CustomerAddresses from "./CustomerAddresses";
+import type { SavedAddress } from "./CustomerAddressEditor";
 
 type Customer = {
     id: number;

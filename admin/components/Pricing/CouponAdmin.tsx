@@ -8,6 +8,7 @@ import { usePermissionGuard } from "@/hooks/usePermissionGuard";
 import { getGraphQLError } from "@/utils/graphqlError";
 import { hasPermission, PERMISSIONS } from "@/utils/hasPermission";
 import PricingRuleList from "./PricingRuleList";
+import AdminRecordEditor from "@/components/CommonComps/AdminRecordEditor";
 import { ActiveField, positiveId, type PricingChoices } from "./PricingFields";
 
 type Coupon = { id?: number; code: string; type: "PERCENTAGE" | "FIXED" | "FREE_SHIPPING"; value: string; minimumSpend: string | null;
@@ -21,24 +22,16 @@ const types = [
     { value: "FREE_SHIPPING", label: "Free shipping" },
 ] satisfies { value: Coupon["type"]; label: string }[];
 
-export default function CouponAdmin() {
+export default function CouponAdmin({ editorId }: { editorId?: number | "add" }) {
     const { user, isLoading } = usePermissionGuard(PERMISSIONS.COUPON.VIEW);
     const allowed = !isLoading && hasPermission(user, PERMISSIONS.COUPON.VIEW);
     const choices = useQuery<{ pricingChoices: PricingChoices }>(PRICING_CHOICES, { skip: !allowed, fetchPolicy: "no-cache" });
     if (!allowed) return null;
-    return <div className="space-y-4">
-        {choices.error && <p role="alert" className="text-destructive">{getGraphQLError(choices.error)}</p>}
-        <PricingRuleList title="Discount Coupons" description="Manage coupon eligibility, limits, and discounts." name="Coupon"
-            query={COUPONS} queryKey="pricingCoupons" mutation={SAVE_COUPON} empty={empty} canEdit={hasPermission(user, PERMISSIONS.COUPON.EDIT)}
-            match={(row, search) => row.code.toLowerCase().includes(search)}
-            columns={[
-                { accessorKey: "code", header: "Code" },
-                { id: "type", header: "Type", cell: ({ row }) => types.find(({ value }) => value === row.original.type)?.label },
-                { id: "value", header: "Value", cell: ({ row }) => row.original.type === "FREE_SHIPPING" ? "—" :
-                    `${row.original.type === "FIXED" ? "$" : ""}${row.original.value}${row.original.type === "PERCENTAGE" ? "%" : ""}` },
-                { id: "limit", header: "Usage limit", cell: ({ row }) => row.original.usageLimit ?? "Unlimited" },
-                { id: "active", header: "Status", cell: ({ row }) => row.original.isActive ? "Active" : "Inactive" },
-            ]} toInput={({ id, code, type, value, minimumSpend, startsAt, endsAt, usageLimit, perCustomerLimit, isActive, canCombine,
+    const canEdit = hasPermission(user, PERMISSIONS.COUPON.EDIT);
+    if (editorId !== undefined) return canEdit ? <AdminRecordEditor parentLabel="Discount Coupons" parentHref="/coupons"
+        id={editorId === "add" ? undefined : editorId} name="Coupon"
+        query={COUPONS} queryKey="pricingCoupons" mutation={SAVE_COUPON} empty={empty}
+        toInput={({ id, code, type, value, minimumSpend, startsAt, endsAt, usageLimit, perCustomerLimit, isActive, canCombine,
                 productIds, categoryIds, productText }) => ({
                 id, code, type, value: type === "FREE_SHIPPING" ? "0" : value.trim(), minimumSpend: minimumSpend?.trim() || null,
                 startsAt, endsAt, usageLimit, perCustomerLimit, isActive, canCombine, categoryIds,
@@ -68,6 +61,19 @@ export default function CouponAdmin() {
                 <SelectField label="Combine with another coupon" value={draft.canCombine ? "yes" : "no"} isClearable={false}
                     options={[{ value: "no", label: "No" }, { value: "yes", label: "Yes" }]}
                     onChange={(value) => update({ canCombine: value === "yes" })} />
-            </>} />
+            </>} /> : <p role="alert">You do not have permission to edit coupons.</p>;
+    return <div className="space-y-4">
+        {choices.error && <p role="alert" className="text-destructive">{getGraphQLError(choices.error)}</p>}
+        <PricingRuleList<Coupon> title="Discount Coupons" description="Manage coupon eligibility, limits, and discounts." name="Coupon"
+            query={COUPONS} queryKey="pricingCoupons" base="/coupons" canEdit={canEdit}
+            match={(row, search) => row.code.toLowerCase().includes(search)}
+            columns={[
+                { accessorKey: "code", header: "Code" },
+                { id: "type", header: "Type", cell: ({ row }) => types.find(({ value }) => value === row.original.type)?.label },
+                { id: "value", header: "Value", cell: ({ row }) => row.original.type === "FREE_SHIPPING" ? "—" :
+                    `${row.original.type === "FIXED" ? "$" : ""}${row.original.value}${row.original.type === "PERCENTAGE" ? "%" : ""}` },
+                { id: "limit", header: "Usage limit", cell: ({ row }) => row.original.usageLimit ?? "Unlimited" },
+                { id: "active", header: "Status", cell: ({ row }) => row.original.isActive ? "Active" : "Inactive" },
+            ]} />
     </div>;
 }

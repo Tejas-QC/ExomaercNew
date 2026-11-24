@@ -13,8 +13,8 @@ export type StockMovement = {
 
 export const STOCK_LOCATIONS = gql`query StockLocations { stockLocations { id code name description isActive } }`;
 export const INVENTORY_STOCK = gql`
-    query InventoryStock($locationId: Int!, $search: String!, $level: StockLevel, $first: Int!, $after: Int) {
-        inventoryStock(locationId: $locationId, search: $search, level: $level, first: $first, after: $after) {
+    query InventoryStock($locationId: Int!, $variantId: Int, $search: String!, $level: StockLevel, $first: Int!, $after: Int) {
+        inventoryStock(locationId: $locationId, variantId: $variantId, search: $search, level: $level, first: $first, after: $after) {
             data { id productId productName sku barcode onHandQuantity reservedQuantity sellableQuantity lowStockThreshold }
             pageInfo { hasNextPage endCursor }
         }
