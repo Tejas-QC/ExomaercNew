@@ -1,4 +1,4 @@
-import { Prisma, type InventoryBalance, type InventoryMovementType } from "../generated/prisma/client.js";
+import { Prisma, type InventoryBalance, type InventoryMovementType, type VariantStockPolicy } from "../generated/prisma/client.js";
 import prisma from "../lib/prisma.js";
 import { catalogPage, catalogPageSize, catalogText, invalidCatalogInput } from "./catalogService.js";
 
@@ -260,4 +260,25 @@ export async function listStockHistory(input: { locationId?: number | null; sear
         performedBy: performedBy && `${performedBy.firstName} ${performedBy.lastName}`,
         createdAt: row.createdAt.toISOString(),
     })), first);
+}
+
+export async function getVariantStock(variantId: number) {
+    const [variant, locations] = await Promise.all([
+        prisma.productVariant.findUnique({ where: { id: variantId }, select: { stockPolicy: true } }),
+        prisma.stockLocation.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: {
+            id: true, name: true, code: true,
+            balances: { where: { productVariantId: variantId }, select: { onHandQuantity: true, reservedQuantity: true } },
+        } }),
+    ]);
+    if (!variant) invalidCatalogInput("This SKU no longer exists.");
+    return { policy: variant.stockPolicy, locations: locations.map(({ balances, ...location }) => ({
+        ...location, onHand: balances[0]?.onHandQuantity ?? 0, reserved: balances[0]?.reservedQuantity ?? 0,
+    })) };
+}
+
+export function setVariantStockPolicy(variantId: number, policy: VariantStockPolicy) {
+    return inventoryTransaction(async (tx) => {
+        await tx.productVariant.update({ where: { id: variantId }, data: { stockPolicy: policy } });
+        return true;
+    });
 }

@@ -1,5 +1,8 @@
 export default `#graphql
     enum StockLevel { IN_STOCK LOW OUT }
+    enum VariantStockPolicy { IN_STOCK OUT_OF_STOCK BACKORDER }
+    type VariantLocationStock { id: Int! name: String! code: String! onHand: Int! reserved: Int! }
+    type VariantStock { policy: VariantStockPolicy! locations: [VariantLocationStock!]! }
     enum StockChangeType { OPENING RECEIPT ADJUSTMENT }
     enum InventoryMovementType { OPENING RECEIPT ADJUSTMENT TRANSFER_OUT TRANSFER_IN RESERVE RELEASE EXPIRE COMMIT }
     type StockLocation { id: Int! code: String! name: String! description: String isActive: Boolean! }
@@ -50,11 +53,13 @@ export default `#graphql
         operationKey: String!
     }
     extend type Query {
+        variantStock(variantId: Int!): VariantStock!
         stockLocations: [StockLocation!]!
         inventoryStock(locationId: Int!, search: String! = "", level: StockLevel, first: Int! = 10, after: Int): StockPage!
         inventoryHistory(locationId: Int, search: String! = "", type: InventoryMovementType, from: String, to: String, first: Int! = 10, after: Int): StockHistoryPage!
     }
     extend type Mutation {
+        setVariantStockPolicy(variantId: Int!, policy: VariantStockPolicy!): Boolean!
         deleteStockLocation(id: Int!): Boolean!
         saveStockLocation(input: StockLocationInput!): StockLocation!
         adjustStock(input: StockChangeInput!): Int!

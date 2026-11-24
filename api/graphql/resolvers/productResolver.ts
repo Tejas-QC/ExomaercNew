@@ -47,8 +47,8 @@ export default {
         PublicProduct: imageResolvers,
         PublicProductVariant: {
             ...variantResolvers,
-            availableQuantity: ({ inventoryBalances }: { inventoryBalances: { onHandQuantity: number; reservedQuantity: number }[] }) =>
-                Math.min(2_147_483_647, inventoryBalances.reduce((total, balance) => total + balance.onHandQuantity - balance.reservedQuantity, 0)),
+            availableQuantity: ({ inventoryBalances, stockPolicy }: { stockPolicy: string; inventoryBalances: { onHandQuantity: number; reservedQuantity: number }[] }) =>
+                stockPolicy === "OUT_OF_STOCK" ? 0 : Math.min(2_147_483_647, inventoryBalances.reduce((total, balance) => total + balance.onHandQuantity - balance.reservedQuantity, 0)),
             options: (row: { options: { value: { label: string; attribute: { name: string } } }[] }) =>
                 row.options.map(({ value }) => ({ attribute: value.attribute.name, value: value.label })),
         },

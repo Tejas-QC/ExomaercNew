@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
-import { ChevronDown, Fingerprint, Layers3, ListTree, Settings2, Trash2, Truck } from "lucide-react";
+import { Boxes, ChevronDown, Fingerprint, Layers3, ListTree, Settings2, Trash2, Truck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -21,6 +21,7 @@ import { hasPermission, PERMISSIONS } from "@/utils/hasPermission";
 import { getGraphQLError } from "@/utils/graphqlError";
 import ProductGallery from "./ProductGallery";
 import ProductPanel from "./ProductPanel";
+import ProductVariantInventory from "./ProductVariantInventory";
 import ProductDescriptionEditor from "./ProductDescriptionEditor";
 import { statuses } from "./productLabels";
 
@@ -35,7 +36,8 @@ const emptyProduct: Omit<Product, "id"> = {
 const measures = [["weightG", "Weight (g)"], ["lengthMm", "Length (mm)"], ["widthMm", "Width (mm)"], ["heightMm", "Height (mm)"]] as const;
 const productSections = [
     { id: "general", label: "General", icon: Settings2 },
-    { id: "identifiers", label: "Inventory", icon: Fingerprint },
+    { id: "identifiers", label: "Identifiers", icon: Fingerprint },
+    { id: "inventory", label: "Inventory", icon: Boxes },
     { id: "shipping", label: "Shipping", icon: Truck },
     { id: "attributes", label: "Attributes", icon: Layers3 },
     { id: "variations", label: "Variations", icon: ListTree },
@@ -56,15 +58,19 @@ export default function ProductEditor({ id }: { id?: number }) {
     if (id && !result.data?.catalogProduct) return <p>This product could not be found.</p>;
     if (!choices.data) return null;
     return <ProductForm key={id ?? "new"} product={result.data?.catalogProduct} choices={choices.data}
+        canViewStock={hasPermission(user, PERMISSIONS.INVENTORY.VIEW) || hasPermission(user, PERMISSIONS.INVENTORY.ADJUST)}
+        canAdjustStock={hasPermission(user, PERMISSIONS.INVENTORY.ADJUST)}
         canBrowse={hasPermission(user, PERMISSIONS.MEDIA.VIEW)} canUpload={hasPermission(user, PERMISSIONS.MEDIA.ADD)} />;
 }
 
-function ProductForm({ product, choices, canBrowse, canUpload }: {
+function ProductForm({ product, choices, canBrowse, canUpload, canViewStock, canAdjustStock }: {
     product?: Product | null; choices: ProductChoices; canBrowse: boolean; canUpload: boolean;
+    canViewStock: boolean; canAdjustStock: boolean;
 }) {
     const router = useRouter();
     const [form, setForm] = useState<Omit<Product, "id">>(product ?? emptyProduct);
     const [activeSection, setActiveSection] = useState<ProductSection>("general");
+    const [openedVariations, setOpenedVariations] = useState<Set<string>>(() => new Set());
     const [variationToDelete, setVariationToDelete] = useState<{ key: string; label: string } | null>(null);
     const [pendingGeneration, setPendingGeneration] = useState<{ variants: Variant[]; removed: number } | null>(null);
     const [save, { loading }] = useMutation(product ? UPDATE_PRODUCT : CREATE_PRODUCT);
@@ -130,7 +136,8 @@ function ProductForm({ product, choices, canBrowse, canUpload }: {
     const simple = form.type === "SIMPLE";
     const simpleVariant = simple ? form.variants[0] : undefined;
     const sections = productSections.filter(({ id }) =>
-        simple ? id !== "attributes" && id !== "variations" : id !== "identifiers" && id !== "shipping");
+        simple ? id !== "attributes" && id !== "variations" && (id !== "inventory" || canViewStock)
+            : id !== "identifiers" && id !== "shipping" && id !== "inventory");
     const currentSection = sections.some(({ id }) => id === activeSection) ? activeSection : "general";
     const mainActionStatus = form.status === "DRAFT" && product?.status !== "PUBLISHED" ? "PUBLISHED" : form.status;
     const submitLabel = mainActionStatus === "ARCHIVED" ? "Archive"
@@ -186,6 +193,8 @@ function ProductForm({ product, choices, canBrowse, canUpload }: {
                             </div>}
                             {currentSection === "identifiers" && simpleVariant &&
                                 <div className="grid gap-4 sm:grid-cols-2"><VariantFields variant={simpleVariant} section="identifiers" onChange={(fields) => changeVariant(0, fields)} /></div>}
+                            {currentSection === "inventory" &&
+                                <ProductVariantInventory key={simpleVariant?.id} variantId={simpleVariant?.id} canAdjust={canAdjustStock} />}
                             {currentSection === "shipping" && simpleVariant &&
                                 <div className="grid gap-4 sm:grid-cols-2"><VariantFields variant={simpleVariant} section="shipping" onChange={(fields) => changeVariant(0, fields)} /></div>}
                             {currentSection === "attributes" && <div className="space-y-4">
@@ -213,7 +222,11 @@ function ProductForm({ product, choices, canBrowse, canUpload }: {
                                     const variantKey = key(variant.optionValueIds);
                                     const label = variant.optionValueIds.map((id) => labelById.get(id) ?? `Value #${id}`).join(" · ");
                                     return <div key={variantKey} className="relative">
-                                        <details className="group rounded-lg border border-slate-200">
+                                        <details className="group rounded-lg border border-slate-200" onToggle={(event) => {
+                                            if (canViewStock && event.currentTarget.open && !openedVariations.has(variantKey)) {
+                                                setOpenedVariations((previous) => new Set(previous).add(variantKey));
+                                            }
+                                        }}>
                                             <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 rounded-lg bg-slate-50 py-3 pl-3 pr-14 text-sm focus-visible:outline-2 focus-visible:outline-brand-blue [&::-webkit-details-marker]:hidden">
                                                 <ChevronDown aria-hidden="true" className="size-4 shrink-0 -rotate-90 group-open:rotate-0" />
                                                 <strong className="min-w-0 flex-1 break-words text-slate-800">{label}</strong>
@@ -225,6 +238,8 @@ function ProductForm({ product, choices, canBrowse, canUpload }: {
                                                     {(["identifiers", "pricing", "shipping"] as const).map((section) =>
                                                         <VariantFields key={section} variant={variant} section={section} onChange={(fields) => changeVariant(index, fields)} />)}
                                                 </div>
+                                                {canViewStock && openedVariations.has(variantKey) &&
+                                                    <ProductVariantInventory variantId={variant.id} canAdjust={canAdjustStock} />}
                                                 <ProductGallery images={variant.images} onChange={(images) => changeVariant(index, { images })} canBrowse={canBrowse} canUpload={canUpload} />
                                             </div>
                                         </details>

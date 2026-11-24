@@ -1,0 +1,2 @@
+ALTER TABLE `product_variants`
+    ADD COLUMN `stock_policy` ENUM('IN_STOCK', 'OUT_OF_STOCK', 'BACKORDER') NOT NULL DEFAULT 'IN_STOCK';

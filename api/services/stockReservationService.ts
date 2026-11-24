@@ -30,9 +30,9 @@ export function reserveStock(reservationKey: string, expiresAt: Date, lines: Res
         const reservation = await tx.stockReservation.create({ data: { reservationKey, expiresAt } });
         for (const [id, quantity] of sorted) {
             const balance = await tx.inventoryBalance.findUnique({
-                where: { id }, include: { location: { select: { isActive: true } }, variant: { select: { isActive: true } } },
+                where: { id }, include: { location: { select: { isActive: true } }, variant: { select: { isActive: true, stockPolicy: true } } },
             });
-            if (!balance?.location.isActive || !balance.variant.isActive) invalidCatalogInput("This SKU or location is unavailable.");
+            if (!balance?.location.isActive || !balance.variant.isActive || balance.variant.stockPolicy === "OUT_OF_STOCK") invalidCatalogInput("This SKU or location is unavailable.");
             const item = await tx.stockReservationItem.create({ data: {
                 stockReservationId: reservation.id, inventoryBalanceId: id, quantity,
             } });

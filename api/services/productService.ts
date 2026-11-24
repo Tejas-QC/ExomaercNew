@@ -107,18 +107,20 @@ export async function listProducts(filters: {
             images: { ...media, take: 1 },
             categories: { select: { category: { select: { id: true, name: true } } }, orderBy: { category: { name: "asc" } } },
             variants: { orderBy: variantOrder, select: {
-                sku: true, price: true, isActive: true,
+                sku: true, price: true, isActive: true, stockPolicy: true,
                 inventoryBalances: { where: { location: { isActive: true } },
                     select: { onHandQuantity: true, reservedQuantity: true, lowStockThreshold: true } },
             } },
         },
     });
     return catalogPage(rows.map((product) => {
-        const balances = product.variants.filter(({ isActive }) => isActive).flatMap(({ inventoryBalances }) => inventoryBalances);
+        const sellable = product.variants.filter(({ isActive, stockPolicy }) => isActive && stockPolicy !== "OUT_OF_STOCK");
+        const balances = sellable.flatMap(({ inventoryBalances }) => inventoryBalances);
         const available = balances.map(({ onHandQuantity, reservedQuantity, lowStockThreshold }) => ({
             quantity: onHandQuantity - reservedQuantity, lowStockThreshold,
         }));
-        const stockStatus = !available.some(({ quantity }) => quantity > 0) ? "OUT"
+        const stockStatus = !available.some(({ quantity }) => quantity > 0)
+            ? sellable.some(({ stockPolicy }) => stockPolicy === "BACKORDER") ? "BACKORDER" : "OUT"
             : available.some(({ quantity, lowStockThreshold }) => lowStockThreshold !== null && quantity <= lowStockThreshold) ? "LOW" : "IN_STOCK";
         return { ...product, stockStatus };
     }), take);

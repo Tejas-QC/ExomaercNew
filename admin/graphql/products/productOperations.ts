@@ -17,7 +17,7 @@ export type Product = {
 };
 export type ProductRow = Pick<Product, "id" | "name" | "slug" | "type" | "status" | "images"> & {
     variantSkus: string[]; minPrice: string | null; maxPrice: string | null; updatedAt: string;
-    stockStatus: "IN_STOCK" | "LOW" | "OUT";
+    stockStatus: "IN_STOCK" | "LOW" | "OUT" | "BACKORDER";
     variantCount: number;
 };
 export type ProductChoices = {

@@ -105,8 +105,10 @@ const productSchema = `#graphql
         variants: [ProductVariant!]!
     }
 
+    enum ProductStockStatus { IN_STOCK LOW OUT BACKORDER }
+
     type ProductListItem {
-        stockStatus: StockLevel!
+        stockStatus: ProductStockStatus!
         id: Int!
         name: String!
         slug: String!
@@ -134,6 +136,7 @@ const productSchema = `#graphql
     }
 
     type PublicProductVariant {
+        stockPolicy: VariantStockPolicy!
         availableQuantity: Int!
         id: Int!
         sku: String!

@@ -301,6 +301,12 @@ model Product {
   @@map("products")
 }
 
+enum VariantStockPolicy {
+  IN_STOCK
+  OUT_OF_STOCK
+  BACKORDER
+}
+
 model ProductVariant {
   id              Int                     @id @default(autoincrement())
   productId       Int                     @map("product_id")
@@ -318,6 +324,7 @@ model ProductVariant {
   createdAt       DateTime                @default(now()) @map("created_at")
   updatedAt       DateTime                @updatedAt @map("updated_at")
   product         Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
+  stockPolicy VariantStockPolicy @default(IN_STOCK) @map("stock_policy")
   inventoryBalances InventoryBalance[]
   options         VariantAttributeValue[]
   images          ProductVariantImage[]

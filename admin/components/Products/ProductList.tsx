@@ -26,6 +26,7 @@ const stockStatusStyles = {
     IN_STOCK: { label: "In stock", color: "bg-green-100 text-green-800" },
     LOW: { label: "Low stock", color: "bg-amber-100 text-amber-800" },
     OUT: { label: "Out of stock", color: "bg-red-100 text-red-700" },
+    BACKORDER: { label: "Backorder", color: "bg-amber-100 text-amber-800" },
 };
 
 export default function ProductList() {

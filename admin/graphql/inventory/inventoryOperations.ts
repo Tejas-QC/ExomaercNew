@@ -37,3 +37,17 @@ export const SET_THRESHOLD = gql`
         setLowStockThreshold(variantId: $variantId, locationId: $locationId, threshold: $threshold)
     }
 `;
+
+export type VariantStockPolicy = "IN_STOCK" | "OUT_OF_STOCK" | "BACKORDER";
+export type VariantStock = {
+    policy: VariantStockPolicy;
+    locations: { id: number; name: string; code: string; onHand: number; reserved: number }[];
+};
+export const VARIANT_STOCK = gql`
+    query VariantStock($variantId: Int!) { variantStock(variantId: $variantId) { policy locations { id name code onHand reserved } } }
+`;
+export const SET_VARIANT_STOCK_POLICY = gql`
+    mutation SetVariantStockPolicy($variantId: Int!, $policy: VariantStockPolicy!) {
+        setVariantStockPolicy(variantId: $variantId, policy: $policy)
+    }
+`;
