@@ -24,15 +24,15 @@ export default function StoreFooter() {
           <div>
             <h2><StoreIcon name="account" /> Your account</h2>
             <ul>
-              <li><Link href="/account">{loading ? "Account" : customer ? "My account" : "Login"}</Link></li>
-              {!loading && !customer && <li><Link href="/account?view=register">Create an account</Link></li>}
+              <li><Link href={customer ? "/account" : "/login"}>{loading ? "Account" : customer ? "My account" : "Login"}</Link></li>
+              {!loading && !customer && <li><Link href="/register">Create an account</Link></li>}
             </ul>
           </div>
           <div>
             <h2><StoreIcon name="help" /> Customer help</h2>
             <ul>
-              <li><Link href="/account?view=forgot">Reset your password</Link></li>
-              <li><Link href="/account?view=verify">Resend verification</Link></li>
+              <li><Link href="/forgot-password">Reset your password</Link></li>
+              <li><Link href="/verify-email">Resend verification</Link></li>
             </ul>
           </div>
         </nav>

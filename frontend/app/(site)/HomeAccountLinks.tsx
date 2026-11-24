@@ -6,7 +6,7 @@ import { useCustomerSession } from "../../components/Providers/CustomerSession";
 export function HeroAccountLink() {
   const { customer, loading } = useCustomerSession();
   return (
-    <Link className="store-button" href={loading || customer ? "/account" : "/account?view=register"}>
+    <Link className="store-button" href={customer ? "/account" : loading ? "/login" : "/register"}>
       {loading ? "Account" : customer ? "My account" : "Create an account"} <span aria-hidden="true">↗</span>
     </Link>
   );
@@ -17,12 +17,12 @@ export function HomeAccountLinks() {
   return (
     <div className="preview-links">
       {!loading && !customer && (
-        <Link href="/account?view=register">
+        <Link href="/register">
           <span><strong>New to Exomaerc?</strong><span>Create a customer account</span></span>
           <span className="preview-arrow" aria-hidden="true">↗</span>
         </Link>
       )}
-      <Link href="/account">
+      <Link href={customer ? "/account" : "/login"}>
         <span>
           <strong>{loading ? "Account" : customer ? "My account" : "Already have an account?"}</strong>
           <span>Manage your profile and addresses</span>

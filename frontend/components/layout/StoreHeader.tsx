@@ -9,6 +9,8 @@ export default function StoreHeader() {
   const pathname = usePathname();
   const { customer, loading } = useCustomerSession();
 
+  const accountHref = customer ? "/account" : "/login";
+
   return (
     <header className="site-header">
       <div className="announcement">The Exomaerc store is opening soon</div>
@@ -20,7 +22,7 @@ export default function StoreHeader() {
           <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
             <StoreIcon name="home" /> Home
           </Link>
-          <Link className="nav-account" href="/account" aria-current={pathname === "/account" ? "page" : undefined}>
+          <Link className="nav-account" href={accountHref} aria-current={pathname === accountHref ? "page" : undefined}>
             <StoreIcon name="account" /> {loading ? "Account" : customer ? "My account" : "Login"}
           </Link>
         </nav>

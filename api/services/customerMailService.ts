@@ -7,8 +7,8 @@ import { env } from "../utils/env.js";
 type Purpose = "verify" | "reset";
 
 export async function sendCustomerLink(email: string, purpose: Purpose, token: string) {
-    const url = new URL("/account", env.FRONTEND_URL || "http://127.0.0.1:3000");
-    url.searchParams.set("view", purpose);
+    const route = purpose === "verify" ? "/verify-email" : "/reset-password";
+    const url = new URL(route, env.FRONTEND_URL || "http://127.0.0.1:3000");
     url.searchParams.set("token", token);
     const subject = purpose === "verify" ? "Verify your Exomaerc email" : "Reset your Exomaerc password";
     const text = `${subject}\n\n${url.href}\n\nThis link can only be used once. If you didn’t request it, you can ignore this email.`;

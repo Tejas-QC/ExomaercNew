@@ -2,15 +2,40 @@ import { NextResponse } from "next/server";
 import { copyCustomerCookies, customerCookieHeader } from "./lib/customerCookies";
 
 export const config = {
-  matcher: "/account",
+  matcher: ["/account", "/login", "/register"],
 };
 
+const legacyViews = new Map([
+  ["login", "/login"],
+  ["register", "/register"],
+  ["forgot", "/forgot-password"],
+  ["reset", "/reset-password"],
+  ["verify", "/verify-email"],
+]);
+
+function redirectTo(request, pathname, queryKey) {
+  const url = new URL(pathname, request.url);
+  if (queryKey) {
+    const values = request.nextUrl.searchParams.getAll(queryKey);
+    if (values.length === 1) url.searchParams.set(queryKey, values[0]);
+  }
+  return NextResponse.redirect(url, { headers: { "cache-control": "private, no-store" } });
+}
+
 export async function proxy(request) {
-  const [view, ...otherViews] = request.nextUrl.searchParams.getAll("view");
-  if (otherViews.length || (view !== "login" && view !== "register")) return NextResponse.next();
+  const cookies = customerCookieHeader(request);
+  if (request.nextUrl.pathname === "/account") {
+    const [view, ...otherViews] = request.nextUrl.searchParams.getAll("view");
+    const legacyPath = otherViews.length === 0 ? legacyViews.get(view) : undefined;
+    if (legacyPath) {
+      const queryKey = view === "reset" || view === "verify" ? "token" : view === "login" ? "status" : undefined;
+      return redirectTo(request, legacyPath, queryKey);
+    }
+    if (request.nextUrl.searchParams.has("status") || !cookies) return redirectTo(request, "/login", "status");
+    return NextResponse.next();
+  }
 
   const endpoint = process.env.GRAPHQL_ENDPOINT;
-  const cookies = customerCookieHeader(request);
   if (!endpoint || !cookies) return NextResponse.next();
 
   const signal = AbortSignal.timeout(3000);
@@ -25,9 +50,7 @@ export async function proxy(request) {
     });
   }
 
-  const redirectToAccount = NextResponse.redirect(new URL("/account", request.url), {
-    headers: { "cache-control": "private, no-store" },
-  });
+  const redirectToAccount = redirectTo(request, "/account");
 
   try {
     if (request.cookies.has("customerAccessToken")) {

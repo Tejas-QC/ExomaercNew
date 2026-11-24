@@ -11,7 +11,7 @@ import {
 import { useCustomerSession } from "../../../components/Providers/CustomerSession";
 import AccountDetails from "./AccountDetails";
 
-export type AccountView = "login" | "register" | "verify" | "forgot" | "reset";
+type AccountView = "account" | "login" | "register" | "verify" | "forgot" | "reset";
 
 const headings = {
   login: ["Welcome back", "Sign in to manage your profile and saved delivery addresses."],
@@ -25,14 +25,16 @@ export function accountError(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Try again.";
 }
 
-export default function AccountPage({ view, token, status }: { view: AccountView; token: string; status: string }) {
+export default function AccountPage({ view, token = "", status = "" }: { view: AccountView; token?: string; status?: string }) {
   const client = useApolloClient();
   const router = useRouter();
   const { customer, loading, sessionError, reloadCustomer, clearCustomer } = useCustomerSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [signedOut, setSignedOut] = useState(false);
   const [notice, setNotice] = useState(status === "verified" ? "Email verified. You can sign in now." :
-    status === "reset" ? "Password updated. Sign in with your new password." : "");
+    status === "reset" ? "Password updated. Sign in with your new password." :
+    status === "signed-out" ? "You signed out." : "");
   const submittingDisabled = busy || (view === "reset" && loading);
 
   async function signOut() {
@@ -42,7 +44,7 @@ export default function AccountPage({ view, token, status }: { view: AccountView
       await client.mutate({ mutation: CUSTOMER_LOGOUT });
       await client.clearStore();
       clearCustomer();
-      setNotice("You signed out.");
+      setSignedOut(true);
     } catch (err) {
       setError(accountError(err));
     } finally {
@@ -74,7 +76,7 @@ export default function AccountPage({ view, token, status }: { view: AccountView
         case "verify":
           if (token) {
             await client.mutate({ mutation: CUSTOMER_VERIFY, variables: { token, password } });
-            router.replace("/account?status=verified");
+            router.replace("/login?status=verified");
           } else {
             await client.mutate({ mutation: CUSTOMER_REQUEST_VERIFICATION, variables: { email } });
             setNotice("If your account needs verification, check your inbox for a link.");
@@ -91,7 +93,7 @@ export default function AccountPage({ view, token, status }: { view: AccountView
           }
           await client.mutate({ mutation: CUSTOMER_RESET, variables: { token, password } });
           clearCustomer();
-          router.replace("/account?status=reset");
+          router.replace("/login?status=reset");
           break;
       }
     } catch (err) {
@@ -101,9 +103,13 @@ export default function AccountPage({ view, token, status }: { view: AccountView
     }
   }
 
-  if (view === "register" && customer) redirect("/account");
-  if ((view === "login" || view === "register") && loading) return <main id="main-content" tabIndex={-1} className="account-main page-width"><p role="status">Loading your account…</p></main>;
-  if (customer && view === "login") {
+  if ((view === "login" || view === "register") && customer) redirect("/account");
+  if ((view === "login" || view === "register" || view === "account") && loading) {
+    return <main id="main-content" tabIndex={-1} className="account-main page-width"><p role="status">Loading your account…</p></main>;
+  }
+
+  if (view === "account") {
+    if (!customer) redirect(signedOut ? "/login?status=signed-out" : "/login");
     return <AccountDetails customer={customer} onRefresh={reloadCustomer} onSignOut={signOut} signingOut={busy} signOutError={error} />;
   }
 
@@ -123,7 +129,7 @@ export default function AccountPage({ view, token, status }: { view: AccountView
           {notice && <p className="account-notice" role="status">{notice}</p>}
           {displayError && <p className="account-error" role="alert">{displayError}</p>}
           {view === "reset" && !token ? (
-            <p className="account-notice">Open a reset link from your email, or <Link href="/account?view=forgot">request a new one</Link>.</p>
+            <p className="account-notice">Open a reset link from your email, or <Link href="/forgot-password">request a new one</Link>.</p>
           ) : (
             <form className="account-form" onSubmit={submit}>
               {view === "register" && (
@@ -148,10 +154,10 @@ export default function AccountPage({ view, token, status }: { view: AccountView
           )}
           <div className="account-links">
             {view === "login" ? <>
-              <Link href="/account?view=register">Create an account</Link>
-              <Link href="/account?view=forgot">Forgot password?</Link>
-              <Link href="/account?view=verify">Resend verification</Link>
-            </> : <Link href="/account">Back to sign in</Link>}
+              <Link href="/register">Create an account</Link>
+              <Link href="/forgot-password">Forgot password?</Link>
+              <Link href="/verify-email">Resend verification</Link>
+            </> : <Link href="/login">Back to sign in</Link>}
           </div>
         </section>
       </div>
