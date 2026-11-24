@@ -14,6 +14,9 @@ import {
     LucideIcon,
     NotepadText,
     Package,
+    Boxes,
+    History,
+    Warehouse,
     Settings,
     ShieldCheck,
     ShieldUser,
@@ -115,6 +118,15 @@ export default function AppSidebar() {
         },
         {
             title: "Products", url: "/products", icon: Package, permission: PERMISSIONS.PRODUCT.VIEW,
+        },
+        {
+            title: "Inventory", url: "/inventory", icon: Boxes, permission: PERMISSIONS.INVENTORY.VIEW,
+        },
+        {
+            title: "Stock History", url: "/stock-history", icon: History, permission: PERMISSIONS.INVENTORY.HISTORY,
+        },
+        {
+            title: "Stock Locations", url: "/stock-locations", icon: Warehouse, permission: PERMISSIONS.INVENTORY.LOCATIONS,
         },
         {
             title: "Attributes", url: "/attributes", icon: ListSortAscending, permission: PERMISSIONS.ATTRIBUTE.VIEW,

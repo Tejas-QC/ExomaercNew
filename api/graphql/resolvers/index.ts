@@ -1,3 +1,4 @@
+import inventoryResolver from "./inventoryResolver.js";
 import productResolver from "./productResolver.js";
 import catalogResolver from "./catalogResolver.js";
 import { customerAccountResolver } from "./customerAccountResolver.js";
@@ -21,6 +22,7 @@ const resolvers = {
     ...customerAccountResolver.Query,
     ...catalogResolver.Query,
     ...productResolver.Query,
+    ...inventoryResolver.Query,
   },
 
   Mutation: {
@@ -30,6 +32,7 @@ const resolvers = {
     ...customerAccountResolver.Mutation,
     ...catalogResolver.Mutation,
     ...productResolver.Mutation,
+    ...inventoryResolver.Mutation,
     ...adminAuthResolver.Mutation,
   },
 };

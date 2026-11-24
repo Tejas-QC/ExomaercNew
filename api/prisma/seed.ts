@@ -27,6 +27,7 @@ async function main() {
         "List General Settings", "Edit General Settings",
         "List Products", "Add Products", "Edit Products", "Delete Products", "Import Products", "Export Products",
         "List Categories", "Add Categories", "Edit Categories", "Delete Categories",
+        "List Inventory", "Adjust Inventory", "Transfer Inventory", "List Stock History", "Manage Stock Locations",
         "List Attributes", "Add Attributes", "Edit Attributes", "Delete Attributes",
     ];
 
@@ -52,6 +53,10 @@ async function main() {
     for (const [slug, name] of [["standard", "Standard"], ["zero-rated", "Zero-rated"]]) {
         await prisma.taxClass.upsert({ where: { slug }, update: {}, create: { slug, name } });
     }
+
+    await prisma.stockLocation.upsert({
+        where: { code: "MAIN" }, update: {}, create: { code: "MAIN", name: "Main" },
+    });
 
     const email = process.env.SEED_ADMIN_EMAIL?.trim();
 
