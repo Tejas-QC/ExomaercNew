@@ -73,6 +73,7 @@ model Admin {
   deletedAt    DateTime?
   otps         AdminOtp[]
   adminRoles   AdminRole[]
+  mediaUploads MediaAsset[]
 
   @@map("admins")
 }
@@ -166,4 +167,89 @@ model CustomerOtp {
   @@index([type])
   @@index([type, otp])
   @@map("customer_otps")
+}
+
+model MediaAsset {
+  id                Int             @id @default(autoincrement())
+  storageDriver     String          @default("local") @map("storage_driver") @db.VarChar(20)
+  storageKey        String          @map("storage_key") @db.VarChar(240)
+  originalFilename  String          @map("original_filename") @db.VarChar(255)
+  mimeType          String          @map("mime_type") @db.VarChar(80)
+  sizeBytes         Int             @map("size_bytes")
+  width             Int
+  height            Int
+  altText           String?         @map("alt_text") @db.VarChar(255)
+  uploadedByAdminId Int             @map("uploaded_by_admin_id")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+  uploadedBy        Admin           @relation(fields: [uploadedByAdminId], references: [id], onDelete: Restrict)
+  tags              MediaAssetTag[]
+  categoryImages    Category[]
+  brandLogos        Brand[]
+
+  @@unique([storageDriver, storageKey])
+  @@index([uploadedByAdminId])
+  @@map("media_assets")
+}
+
+model MediaTag {
+  id        Int             @id @default(autoincrement())
+  name      String          @db.VarChar(80)
+  slug      String          @unique @db.VarChar(100)
+  createdAt DateTime        @default(now()) @map("created_at")
+  updatedAt DateTime        @updatedAt @map("updated_at")
+  assets    MediaAssetTag[]
+
+  @@map("media_tags")
+}
+
+model MediaAssetTag {
+  mediaAssetId Int        @map("media_asset_id")
+  mediaTagId   Int        @map("media_tag_id")
+  mediaAsset   MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+  mediaTag     MediaTag   @relation(fields: [mediaTagId], references: [id], onDelete: Cascade)
+
+  @@id([mediaAssetId, mediaTagId])
+  @@index([mediaTagId])
+  @@map("media_asset_tags")
+}
+
+model Category {
+  id              Int         @id @default(autoincrement())
+  parentId        Int?        @map("parent_id")
+  name            String      @db.VarChar(160)
+  slug            String      @unique @db.VarChar(191)
+  description     String?     @db.Text
+  imageMediaId    Int?        @map("image_media_id")
+  sortOrder       Int         @default(0) @map("sort_order")
+  isActive        Boolean     @default(false) @map("is_active")
+  seoTitle        String?     @map("seo_title") @db.VarChar(160)
+  metaDescription String?     @map("meta_description") @db.VarChar(320)
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  parent          Category?   @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children        Category[]  @relation("CategoryTree")
+  image           MediaAsset? @relation(fields: [imageMediaId], references: [id], onDelete: Restrict)
+
+  @@index([parentId, sortOrder, id])
+  @@index([imageMediaId])
+  @@map("categories")
+}
+
+model Brand {
+  id              Int         @id @default(autoincrement())
+  name            String      @db.VarChar(160)
+  slug            String      @unique @db.VarChar(191)
+  description     String?     @db.Text
+  logoMediaId     Int?        @map("logo_media_id")
+  isActive        Boolean     @default(false) @map("is_active")
+  seoTitle        String?     @map("seo_title") @db.VarChar(160)
+  metaDescription String?     @map("meta_description") @db.VarChar(320)
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  logo            MediaAsset? @relation(fields: [logoMediaId], references: [id], onDelete: Restrict)
+
+  @@index([isActive, name])
+  @@index([logoMediaId])
+  @@map("brands")
 }

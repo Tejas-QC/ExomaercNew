@@ -8,7 +8,7 @@ import { createStorefrontStore } from "../../store/store";
 
 export default function StorefrontProviders({ children }: { children: ReactNode }) {
   const [client] = useState(createApolloClient);
-  const [store] = useState(createStorefrontStore);
+  const [store] = useState(() => createStorefrontStore(client));
   return (
     <Provider store={store}>
       <ApolloProvider client={client}>{children}</ApolloProvider>

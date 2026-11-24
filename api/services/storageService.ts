@@ -3,14 +3,23 @@ import fs from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 import { Readable } from "stream";
+import sharp from "sharp";
 import { env } from "../utils/env.js";
 
 export type ImageUpload = Promise<{
     mimetype: string;
     createReadStream: () => Readable;
 }>;
+export type MediaImageUpload = Promise<Awaited<ImageUpload> & { filename: string }>;
 
 const PROFILE_IMAGE_LIMIT = 2 * 1024 * 1024;
+const MEDIA_IMAGE_LIMIT = 10 * 1024 * 1024;
+const MEDIA_PIXEL_LIMIT = 24_000_000;
+const mediaFormats = {
+    "image/jpeg": "jpeg",
+    "image/png": "png",
+    "image/webp": "webp",
+} as const;
 
 class StorageService {
     private uploadDir = path.resolve("uploads");
@@ -21,6 +30,7 @@ class StorageService {
     private async streamToBuffer(
         stream: Readable,
         maxBytes = Infinity,
+        limitMessage = "Profile images must be 2 MB or smaller.",
     ): Promise<Buffer> {
         const chunks: Buffer[] = [];
 
@@ -29,7 +39,7 @@ class StorageService {
             const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
             size += buffer.length;
             if (size > maxBytes) {
-                throw new GraphQLError("Profile images must be 2 MB or smaller.", {
+                throw new GraphQLError(limitMessage, {
                     extensions: { code: "BAD_USER_INPUT" },
                 });
             }
@@ -75,6 +85,38 @@ class StorageService {
             });
         }
         return this.writeBuffer(buffer, "customer-profile-images", extension);
+    }
+
+    async uploadMediaImage(file: MediaImageUpload) {
+        const { filename, mimetype, createReadStream } = await file;
+        const buffer = await this.streamToBuffer(createReadStream(), MEDIA_IMAGE_LIMIT, "Images must be 10 MB or smaller.");
+        const badImage = () => new GraphQLError("Choose a static JPEG, PNG, or WebP image with up to 24 megapixels.", {
+            extensions: { code: "BAD_USER_INPUT" },
+        });
+        const format = mediaFormats[mimetype as keyof typeof mediaFormats];
+        if (!format) throw badImage();
+
+        let output;
+        try {
+            const image = sharp(buffer, { limitInputPixels: MEDIA_PIXEL_LIMIT, failOn: "warning" });
+            const metadata = await image.metadata();
+            if (metadata.format !== format || (metadata.pages ?? 1) !== 1) throw badImage();
+            output = await image.rotate().toFormat(format).toBuffer({ resolveWithObject: true });
+        } catch {
+            throw badImage();
+        }
+        if (output.data.length > MEDIA_IMAGE_LIMIT) {
+            throw new GraphQLError("The processed image exceeds 10 MB.", { extensions: { code: "BAD_USER_INPUT" } });
+        }
+        const safeName = filename.replace(/\\/g, "/").split("/").pop()?.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+        return {
+            storageKey: await this.writeBuffer(output.data, "catalog-media", format === "jpeg" ? ".jpg" : `.${format}`),
+            originalFilename: safeName?.slice(0, 255) || `image.${format}`,
+            mimeType: mimetype,
+            sizeBytes: output.data.length,
+            width: output.info.width,
+            height: output.info.height,
+        };
     }
 
     private async writeBuffer(buffer: Buffer, folder: string, extension: string): Promise<string> {

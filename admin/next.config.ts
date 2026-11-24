@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
-      ...["/images/**", "/uploads/customer-profile-images/**"].map((pathname) => ({
+      ...["/images/**", "/uploads/customer-profile-images/**", "/uploads/catalog-media/**"].map((pathname) => ({
         protocol: process.env.NEXT_PUBLIC_IMG_PROTOCOL as "http" | "https",
         hostname: process.env.NEXT_PUBLIC_IMG_HOST!,
         ...(process.env.NEXT_PUBLIC_IMG_PORT

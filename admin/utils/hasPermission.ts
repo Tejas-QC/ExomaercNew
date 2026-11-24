@@ -23,6 +23,10 @@ export const PERMISSIONS = {
         DELETE: "delete-customers",
     },
 
+    MEDIA: { VIEW: "list-media", ADD: "add-media", EDIT: "edit-media", DELETE: "delete-media" },
+    CATEGORY: { VIEW: "list-categories", ADD: "add-categories", EDIT: "edit-categories" },
+    BRAND: { VIEW: "list-brands", ADD: "add-brands", EDIT: "edit-brands" },
+
     GENERAL_SETTINGS: {
         VIEW: "list-general-settings",
         EDIT: "edit-general-settings",
@@ -152,6 +156,9 @@ export type Permission =
     | (typeof PERMISSIONS.ROLE)[keyof typeof PERMISSIONS.ROLE]
     | (typeof PERMISSIONS.ADMIN)[keyof typeof PERMISSIONS.ADMIN]
     | (typeof PERMISSIONS.CUSTOMER)[keyof typeof PERMISSIONS.CUSTOMER]
+    | (typeof PERMISSIONS.MEDIA)[keyof typeof PERMISSIONS.MEDIA]
+    | (typeof PERMISSIONS.CATEGORY)[keyof typeof PERMISSIONS.CATEGORY]
+    | (typeof PERMISSIONS.BRAND)[keyof typeof PERMISSIONS.BRAND]
     | (typeof PERMISSIONS.GENERAL_SETTINGS)[keyof typeof PERMISSIONS.GENERAL_SETTINGS]
     | (typeof PERMISSIONS.AGE_GROUP)[keyof typeof PERMISSIONS.AGE_GROUP]
     | (typeof PERMISSIONS.GENDER)[keyof typeof PERMISSIONS.GENDER]

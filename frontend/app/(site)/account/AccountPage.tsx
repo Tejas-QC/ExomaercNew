@@ -8,7 +8,7 @@ import {
   CUSTOMER_FORGOT, CUSTOMER_LOGIN, CUSTOMER_LOGOUT, CUSTOMER_REGISTER,
   CUSTOMER_REQUEST_VERIFICATION, CUSTOMER_RESET, CUSTOMER_VERIFY,
 } from "../../../graphql/customer/accountOperations";
-import { useCustomerSession } from "../../../components/Providers/CustomerSession";
+import { useCustomerSession } from "../../../hooks/useCustomerSession";
 import AccountDetails from "./AccountDetails";
 
 type AccountView = "account" | "login" | "register" | "verify" | "forgot" | "reset";

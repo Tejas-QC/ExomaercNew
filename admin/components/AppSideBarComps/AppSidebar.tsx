@@ -5,6 +5,7 @@ import {
     ChevronDown,
     FileCog,
     Handshake,
+    Images,
     Languages,
     LayoutDashboard,
     ListSortAscending,
@@ -111,6 +112,15 @@ export default function AppSidebar() {
             url: "/customers",
             icon: Users,
             permission: PERMISSIONS.CUSTOMER.VIEW,
+        },
+        {
+            title: "Media Library", url: "/media", icon: Images, permission: PERMISSIONS.MEDIA.VIEW,
+        },
+        {
+            title: "Categories", url: "/categories", icon: ListTree, permission: PERMISSIONS.CATEGORY.VIEW,
+        },
+        {
+            title: "Brands", url: "/brands", icon: Tags, permission: PERMISSIONS.BRAND.VIEW,
         },
         {
             title: "Settings",
