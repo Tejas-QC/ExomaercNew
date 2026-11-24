@@ -28,6 +28,7 @@ export const STOCK_HISTORY = gql`
         }
     }
 `;
+export const DELETE_LOCATION = gql`mutation DeleteStockLocation($id: Int!) { deleteStockLocation(id: $id) }`;
 export const SAVE_LOCATION = gql`mutation SaveStockLocation($input: StockLocationInput!) { saveStockLocation(input: $input) { id } }`;
 export const ADJUST_STOCK = gql`mutation AdjustStock($input: StockChangeInput!) { adjustStock(input: $input) }`;
 export const TRANSFER_STOCK = gql`mutation TransferStock($input: StockTransferInput!) { transferStock(input: $input) }`;

@@ -106,10 +106,22 @@ export async function listProducts(filters: {
             brand: true,
             images: { ...media, take: 1 },
             categories: { select: { category: { select: { id: true, name: true } } }, orderBy: { category: { name: "asc" } } },
-            variants: { select: { sku: true, price: true }, orderBy: variantOrder },
+            variants: { orderBy: variantOrder, select: {
+                sku: true, price: true, isActive: true,
+                inventoryBalances: { where: { location: { isActive: true } },
+                    select: { onHandQuantity: true, reservedQuantity: true, lowStockThreshold: true } },
+            } },
         },
     });
-    return catalogPage(rows, take);
+    return catalogPage(rows.map((product) => {
+        const balances = product.variants.filter(({ isActive }) => isActive).flatMap(({ inventoryBalances }) => inventoryBalances);
+        const available = balances.map(({ onHandQuantity, reservedQuantity, lowStockThreshold }) => ({
+            quantity: onHandQuantity - reservedQuantity, lowStockThreshold,
+        }));
+        const stockStatus = !available.some(({ quantity }) => quantity > 0) ? "OUT"
+            : available.some(({ quantity, lowStockThreshold }) => lowStockThreshold !== null && quantity <= lowStockThreshold) ? "LOW" : "IN_STOCK";
+        return { ...product, stockStatus };
+    }), take);
 }
 
 export function listTaxClasses() {

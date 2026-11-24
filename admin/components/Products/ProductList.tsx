@@ -13,8 +13,8 @@ import SelectField from "@/components/CommonComps/SelectField";
 import DeleteAlertModal from "@/components/Modals/DeleteAlertModal";
 import MediaThumbnail from "@/components/Catalog/MediaThumbnail";
 import type { CursorPage } from "@/graphql/catalog/catalogOperations";
-import { DELETE_PRODUCT, DELETE_PRODUCTS, GET_PRODUCTS, GET_PRODUCT_CHOICES, UPDATE_PRODUCT_STATUSES,
-    type ProductChoices, type ProductRow } from "@/graphql/products/productOperations";
+import { DELETE_PRODUCT, DELETE_PRODUCTS, GET_PRODUCTS, UPDATE_PRODUCT_STATUSES,
+    type ProductRow } from "@/graphql/products/productOperations";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { usePermissionGuard } from "@/hooks/usePermissionGuard";
 import { hasPermission, PERMISSIONS } from "@/utils/hasPermission";
@@ -22,12 +22,17 @@ import { getGraphQLError } from "@/utils/graphqlError";
 import { statuses } from "./productLabels";
 import ProductCsvActions from "./ProductCsvActions";
 
+const stockStatusStyles = {
+    IN_STOCK: { label: "In stock", color: "bg-green-100 text-green-800" },
+    LOW: { label: "Low stock", color: "bg-amber-100 text-amber-800" },
+    OUT: { label: "Out of stock", color: "bg-red-100 text-red-700" },
+};
+
 export default function ProductList() {
     const permission = PERMISSIONS.PRODUCT;
     const { user, isLoading } = usePermissionGuard(permission.VIEW);
     const allowed = !isLoading && hasPermission(user, permission.VIEW);
-    const [filters, setFilters] = useState({ search: "", status: null as string | number | null,
-        brandId: null as string | number | null, categoryId: null as string | number | null });
+    const [filters, setFilters] = useState({ search: "", status: null as string | null });
     const [target, setTarget] = useState<ProductRow | null>(null);
     const [selected, setSelected] = useState<number[]>([]);
     const [bulkStatus, setBulkStatus] = useState<string | number | null>(null);
@@ -38,7 +43,6 @@ export default function ProductList() {
         setFilters((previous) => ({ ...previous, search: value }));
         resetPagination();
     }, [resetPagination]);
-    const choices = useQuery<ProductChoices>(GET_PRODUCT_CHOICES, { skip: !allowed, fetchPolicy: "no-cache" });
     const result = useQuery<{ catalogProducts: CursorPage<ProductRow> }>(GET_PRODUCTS, {
         skip: !allowed, fetchPolicy: "no-cache",
         variables: { ...filters, first: pagination.pageSize, after: cursors[pagination.pageIndex] ?? null },
@@ -94,10 +98,6 @@ export default function ProductList() {
             else await result.refetch();
         } catch (error) { toast.error(getGraphQLError(error)); }
     }
-    const fields = [
-        { key: "brandId", label: "Brand", options: choices.data?.catalogProductBrands },
-        { key: "categoryId", label: "Category", options: choices.data?.catalogProductCategories },
-    ] as const;
     const date = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
     const columns: ColumnDef<ProductRow>[] = [
         { id: "image", header: "Image", cell: ({ row }) => <MediaThumbnail image={row.original.images[0]} /> },
@@ -122,10 +122,10 @@ export default function ProductList() {
         } },
         { id: "price", header: "Price", cell: ({ row: { original } }) => !original.minPrice ? "—"
             : original.minPrice === original.maxPrice ? original.minPrice : `${original.minPrice} – ${original.maxPrice}` },
-        { id: "categories", header: "Categories", cell: ({ row }) => <div className="max-w-56 whitespace-normal">
-            {row.original.categories.map(({ name }) => name).join(", ") || "—"}
-        </div> },
-        { id: "brand", header: "Brand", cell: ({ row }) => row.original.brand?.name ?? "—" },
+        { id: "stockStatus", header: "Stock Status", cell: ({ row }) => {
+            const { label, color } = stockStatusStyles[row.original.stockStatus];
+            return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${color}`}>{label}</span>;
+        } },
         { id: "date", header: "Date", cell: ({ row: { original } }) => <div className="text-xs">
             <p className="font-medium">{statuses.find(({ value }) => value === original.status)?.label}</p>
             <time dateTime={original.updatedAt} className="text-slate-600">{date.format(new Date(original.updatedAt))}</time>
@@ -180,17 +180,9 @@ export default function ProductList() {
                 disabled={bulkDisabled} onClick={() => setSelected([])}><X aria-hidden="true" /></Button>
         </div>}
         <DataTable data={rows} columns={columns} isLoading={result.loading && !result.previousData}
-            isError={result.error || choices.error} noResultsText="No products found." SearchOption onSearchChange={search}
+            isError={result.error} noResultsText="No products found." SearchOption onSearchChange={search}
             searchPlaceholder="Search products…" compact getRowClassName={(row) =>
                 (page?.data.indexOf(row) ?? 0) % 2 === 0 ? "bg-slate-50/70" : ""}
-            toolbar={<div className="grid w-full gap-2 min-[500px]:w-auto min-[500px]:grid-cols-[10rem_10rem]">
-                {fields.map(({ key, label, options }) => <SelectField key={key} label={label} hideLabel value={filters[key]} options={options}
-                    placeholder={key === "brandId" ? "All brands" : "All categories"} onChange={(value) => {
-                        setSelected([]);
-                        setFilters((previous) => ({ ...previous, [key]: Array.isArray(value) ? null : value }));
-                        resetPagination();
-                    }} />)}
-            </div>}
             pagination={pagination} hasNextPage={page?.pageInfo.hasNextPage}
             onPaginationChange={(next) => { setSelected([]); handlePaginationChange(next, page?.pageInfo); }} />
         {target && <DeleteAlertModal isOpen itemId={target.id} name={target.name} loadingDelete={loading}

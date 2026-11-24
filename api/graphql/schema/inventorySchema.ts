@@ -55,6 +55,7 @@ export default `#graphql
         inventoryHistory(locationId: Int, search: String! = "", type: InventoryMovementType, from: String, to: String, first: Int! = 10, after: Int): StockHistoryPage!
     }
     extend type Mutation {
+        deleteStockLocation(id: Int!): Boolean!
         saveStockLocation(input: StockLocationInput!): StockLocation!
         adjustStock(input: StockChangeInput!): Int!
         transferStock(input: StockTransferInput!): Int!

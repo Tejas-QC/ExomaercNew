@@ -56,6 +56,27 @@ export function saveStockLocation(input: { id?: number | null; code: string; nam
     });
 }
 
+export function deleteStockLocation(id: number) {
+    return inventoryTransaction(async (tx) => {
+        const location = await tx.stockLocation.findUnique({ where: { id }, select: { code: true } });
+        if (!location) return true;
+        if (location.code === "MAIN") invalidCatalogInput("The Main stock location cannot be deleted.");
+        const balance = await tx.inventoryBalance.findFirst({
+            where: { stockLocationId: id, OR: [
+                { onHandQuantity: { gt: 0 } },
+                { reservedQuantity: { gt: 0 } },
+                { movements: { some: {} } },
+                { reservationItems: { some: {} } },
+            ] },
+            select: { id: true },
+        });
+        if (balance) invalidCatalogInput("This location has stock or inventory history. Clear its stock and deactivate it instead.");
+        await tx.inventoryBalance.deleteMany({ where: { stockLocationId: id } });
+        await tx.stockLocation.delete({ where: { id } });
+        return true;
+    });
+}
+
 export async function activeLocation(tx: Tx, id: number) {
     const location = await tx.stockLocation.findUnique({ where: { id }, select: { isActive: true } });
     if (!location?.isActive) invalidCatalogInput("Choose an active stock location.");

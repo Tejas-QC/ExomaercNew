@@ -1,5 +1,5 @@
 import { checkPermission } from "../../middleware/permissionMiddleware.js";
-import { adjustStock, listStock, listStockHistory, listStockLocations, saveStockLocation,
+import { adjustStock, deleteStockLocation, listStock, listStockHistory, listStockLocations, saveStockLocation,
     setLowStockThreshold, transferStock } from "../../services/inventoryService.js";
 
 type AdminContext = { admin: { id: number } };
@@ -11,6 +11,7 @@ export default {
         inventoryHistory: checkPermission("list-stock-history")((_: unknown, args: Parameters<typeof listStockHistory>[0]) => listStockHistory(args)),
     },
     Mutation: {
+        deleteStockLocation: checkPermission("manage-stock-locations")((_: unknown, { id }: { id: number }) => deleteStockLocation(id)),
         saveStockLocation: checkPermission("manage-stock-locations")((_: unknown, { input }: { input: Parameters<typeof saveStockLocation>[0] }) =>
             saveStockLocation(input)),
         adjustStock: checkPermission("adjust-inventory")((_: unknown, { input }: { input: Parameters<typeof adjustStock>[0] }, { admin }: AdminContext) =>

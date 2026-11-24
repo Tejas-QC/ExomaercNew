@@ -106,6 +106,7 @@ const productSchema = `#graphql
     }
 
     type ProductListItem {
+        stockStatus: StockLevel!
         id: Int!
         name: String!
         slug: String!
