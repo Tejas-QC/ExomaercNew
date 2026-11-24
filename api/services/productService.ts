@@ -122,7 +122,8 @@ export async function publicProduct(slug: string) {
             OR: [{ brandId: null }, { brand: { isActive: true } }] },
         include: { images: media, variants: {
             where: { isActive: true }, orderBy: variantOrder,
-            include: { images: media, options: { orderBy: { attributeId: "asc" },
+            include: { images: media, inventoryBalances: { where: { location: { isActive: true } },
+                select: { onHandQuantity: true, reservedQuantity: true } }, options: { orderBy: { attributeId: "asc" },
                 include: { value: { include: { attribute: true } } } } },
         } },
     });
@@ -152,7 +153,7 @@ export async function saveProduct(id: number | null, input: ProductInput) {
     const categories = ids(input.categoryIds, "Categories", 100).map((categoryId) => ({ categoryId }));
     return productWrite(() => prisma.$transaction(async (tx) => {
         const existing = id === null ? null : await tx.product.findUnique({
-            where: { id }, select: { publishedAt: true, variants: { select: { id: true, optionSignature: true } } },
+            where: { id }, select: { publishedAt: true, variants: { select: { id: true, optionSignature: true, _count: { select: { inventoryBalances: true } } } } },
         });
         if (id !== null && !existing) invalidCatalogInput("This product no longer exists.");
         const values = await tx.attributeValue.findMany({ where: { id: { in: options } }, select: { id: true, attributeId: true } });
@@ -195,6 +196,9 @@ export async function saveProduct(id: number | null, input: ProductInput) {
         await tx.productImage.deleteMany({ where: { productId: product.id } });
         await tx.productImage.createMany({ data: images.map((item) => ({ ...item, productId: product.id })) });
         const retainedIds = variants.flatMap(({ oldId }) => oldId === undefined ? [] : [oldId]);
+        if (existing?.variants.some((variant) => variant._count.inventoryBalances && !retainedIds.includes(variant.id))) {
+            invalidCatalogInput("A variation with inventory records cannot be removed. Mark it inactive instead.");
+        }
         await tx.productVariant.deleteMany({ where: { productId: product.id, id: { notIn: retainedIds } } });
         for (const variant of variants) {
             if (variant.oldId === undefined) {
@@ -236,14 +240,21 @@ export function updateProductStatuses(productIds: number[], status: ProductStatu
     }, { isolationLevel: "Serializable" }));
 }
 
-export function deleteProducts(productIds: number[]) {
-    const where = selectedProducts(productIds);
-    return productWrite(async () => (await prisma.product.deleteMany({ where })).count);
+async function removeProducts(where: Prisma.ProductWhereInput) {
+    return productWrite(() => prisma.$transaction(async (tx) => {
+        const tracked = await tx.product.findFirst({
+            where: { ...where, variants: { some: { inventoryBalances: { some: {} } } } }, select: { name: true },
+        });
+        if (tracked) invalidCatalogInput(`"${tracked.name}" has inventory records. Archive it instead of deleting it.`);
+        return (await tx.product.deleteMany({ where })).count;
+    }, { isolationLevel: "Serializable" }));
 }
 
-export function deleteProduct(id: number) {
-    return productWrite(async () => {
-        await prisma.product.deleteMany({ where: { id } });
-        return true;
-    });
+export function deleteProducts(productIds: number[]) {
+    return removeProducts(selectedProducts(productIds));
+}
+
+export async function deleteProduct(id: number) {
+    await removeProducts({ id });
+    return true;
 }

@@ -133,6 +133,7 @@ const productSchema = `#graphql
     }
 
     type PublicProductVariant {
+        availableQuantity: Int!
         id: Int!
         sku: String!
         price: String!

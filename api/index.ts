@@ -1,3 +1,4 @@
+import { startStockReservationExpiry } from "./services/stockReservationService.js";
 import express, { Express } from "express";
 import { ApolloServer } from "@apollo/server";
 import { expressMiddleware } from "@as-integrations/express5";
@@ -62,6 +63,7 @@ async function startServer(): Promise<void> {
   );
 
   app.listen(port, host, () => {
+    startStockReservationExpiry();
     console.log(`Server running at http://${host}:${port}/graphql`);
   });
 }
