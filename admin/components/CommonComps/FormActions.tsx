@@ -11,6 +11,7 @@ interface FormActionsProps {
     cancelHref?: string;
     onCancel?: () => void;
     submitDisabled?: boolean;
+    submitLabel?: string;
     rightBtn?: boolean;
 }
 
@@ -21,6 +22,7 @@ export default function FormActions({
     cancelHref,
     onCancel,
     submitDisabled = false,
+    submitLabel,
     rightBtn = false
 }: FormActionsProps) {
     const router = useRouter();
@@ -41,7 +43,7 @@ export default function FormActions({
                 disabled={isLoading || submitDisabled}
             >
                 {isLoading && <Spinner data-icon="inline-start" />}
-                {isEdit ? `Update ${name}` : `Create ${name}`}
+                {submitLabel ?? (isEdit ? `Update ${name}` : `Create ${name}`)}
             </Button>
         </div>
     );
