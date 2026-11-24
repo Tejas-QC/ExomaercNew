@@ -63,17 +63,25 @@ export default function ProductVariantInventory({ variantId, canAdjust }: { vari
 
     return <div className="space-y-4 rounded-lg border bg-background p-4">
         <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-            <SelectField label="Stock status" value={policy ?? data.policy} options={stockOptions} isClearable={false}
+            <SelectField label="Stock policy" value={policy ?? data.policy} options={stockOptions} isClearable={false}
                 disabled={!canAdjust || busy} onChange={(value) => changePolicy(stockOptions.find((item) => item.value === value)?.value ?? null)} />
             {canAdjust && <Button type="button" variant="outline" disabled={busy || !policy || policy === data.policy}
                 onClick={() => void savePolicy()}>Save status</Button>}
         </div>
-        <p className="text-sm text-brand-text-subtle">Availability follows free stock. Out of stock blocks new holds without changing physical stock.</p>
+        <p className="text-sm" role="status">
+            Available to sell across all locations:{" "}
+            <strong className={data.sellableQuantity === 0 ? "text-destructive" : "text-emerald-800"}>
+                {data.sellableQuantity.toLocaleString()}
+            </strong>
+        </p>
         {location ? <>
             <SelectField label="Stock location" value={location.id} options={locations} isClearable={false} disabled={busy}
                 onChange={(value) => { setLocationId(typeof value === "number" ? value : null); setOperationKey(null); }} />
-            <p className="text-sm text-brand-text-subtle" role="status">
-                On hand: {location.onHand} · Reserved: {location.reserved} · Free stock: {location.onHand - location.reserved}
+            <p className="text-sm text-brand-text-subtle">
+                On hand: {location.onHand} · Reserved: {location.reserved} · Available to sell here:{" "}
+                <strong className={location.sellableQuantity === 0 ? "text-destructive" : "text-emerald-800"}>
+                    {location.sellableQuantity.toLocaleString()}
+                </strong>
             </p>
             {canAdjust && <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
                 <InputField label="Quantity to receive" type="number" min={1} max={2_147_483_647} value={quantity}

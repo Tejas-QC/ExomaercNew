@@ -4,6 +4,13 @@ import { catalogPage, catalogPageSize, catalogText, invalidCatalogInput } from "
 
 const maximum = 2_147_483_647;
 type Tx = Prisma.TransactionClient;
+type SaleStock = { isActive: boolean; stockPolicy: VariantStockPolicy };
+export const canSellVariantStock = ({ isActive, stockPolicy }: SaleStock) => isActive && stockPolicy !== "OUT_OF_STOCK";
+
+export function sellableStockQuantity(variant: SaleStock, balances: { onHandQuantity: number; reservedQuantity: number }[]) {
+    if (!canSellVariantStock(variant)) return 0;
+    return Math.min(maximum, balances.reduce((sum, balance) => sum + balance.onHandQuantity - balance.reservedQuantity, 0));
+}
 const balanceKey = (productVariantId: number, stockLocationId: number) => ({
     productVariantId_stockLocationId: { productVariantId, stockLocationId },
 });
@@ -199,30 +206,33 @@ export function setLowStockThreshold(variantId: number, locationId: number, thre
 
 type InventoryRow = {
     id: number; productId: number; productName: string; sku: string; barcode: string | null;
-    onHandQuantity: number; reservedQuantity: number; availableQuantity: number; lowStockThreshold: number | null;
+    onHandQuantity: number; reservedQuantity: number; availableQuantity: number; sellableQuantity: number; lowStockThreshold: number | null;
 };
 
 export async function listStock(input: { locationId: number; search: string; level?: "IN_STOCK" | "LOW" | "OUT" | null; first: number; after?: number | null }) {
     const first = catalogPageSize(input.first);
     const search = input.search.trim();
     const available = Prisma.sql`COALESCE(b.on_hand_quantity - b.reserved_quantity, 0)`;
+    const sellable = Prisma.sql`CASE WHEN l.is_active = 1 AND v.is_active = 1 AND v.stock_policy <> 'OUT_OF_STOCK'
+        THEN ${available} ELSE 0 END`;
     const levels = {
-        IN_STOCK: Prisma.sql`AND ${available} > 0`,
-        LOW: Prisma.sql`AND ${available} <= b.low_stock_threshold`,
-        OUT: Prisma.sql`AND ${available} = 0`,
+        IN_STOCK: Prisma.sql`AND ${sellable} > 0`,
+        LOW: Prisma.sql`AND ${sellable} > 0 AND ${sellable} <= b.low_stock_threshold`,
+        OUT: Prisma.sql`AND ${sellable} = 0`,
     };
     const rows = await prisma.$queryRaw<InventoryRow[]>`
         SELECT v.id, p.id AS productId, p.name AS productName, v.sku, v.barcode,
             COALESCE(b.on_hand_quantity, 0) AS onHandQuantity, COALESCE(b.reserved_quantity, 0) AS reservedQuantity,
-            ${available} AS availableQuantity, b.low_stock_threshold AS lowStockThreshold
+            ${available} AS availableQuantity, ${sellable} AS sellableQuantity, b.low_stock_threshold AS lowStockThreshold
         FROM product_variants v JOIN products p ON p.id = v.product_id
-        LEFT JOIN inventory_balances b ON b.product_variant_id = v.id AND b.stock_location_id = ${input.locationId}
+        JOIN stock_locations l ON l.id = ${input.locationId}
+        LEFT JOIN inventory_balances b ON b.product_variant_id = v.id AND b.stock_location_id = l.id
         WHERE (${input.after ?? null} IS NULL OR v.id < ${input.after ?? null})
             AND (${search} = '' OR LOCATE(${search}, p.name) > 0 OR LOCATE(${search}, v.sku) > 0 OR LOCATE(${search}, v.barcode) > 0)
             ${input.level ? levels[input.level] : Prisma.empty}
         ORDER BY v.id DESC LIMIT ${first + 1}`;
     return catalogPage(rows.map((row) => ({ ...row, onHandQuantity: Number(row.onHandQuantity),
-        reservedQuantity: Number(row.reservedQuantity), availableQuantity: Number(row.availableQuantity),
+        reservedQuantity: Number(row.reservedQuantity), availableQuantity: Number(row.availableQuantity), sellableQuantity: Number(row.sellableQuantity),
     })), first);
 }
 
@@ -264,16 +274,23 @@ export async function listStockHistory(input: { locationId?: number | null; sear
 
 export async function getVariantStock(variantId: number) {
     const [variant, locations] = await Promise.all([
-        prisma.productVariant.findUnique({ where: { id: variantId }, select: { stockPolicy: true } }),
+        prisma.productVariant.findUnique({ where: { id: variantId }, select: { stockPolicy: true, isActive: true } }),
         prisma.stockLocation.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: {
             id: true, name: true, code: true,
             balances: { where: { productVariantId: variantId }, select: { onHandQuantity: true, reservedQuantity: true } },
         } }),
     ]);
     if (!variant) invalidCatalogInput("This SKU no longer exists.");
-    return { policy: variant.stockPolicy, locations: locations.map(({ balances, ...location }) => ({
-        ...location, onHand: balances[0]?.onHandQuantity ?? 0, reserved: balances[0]?.reservedQuantity ?? 0,
-    })) };
+    return {
+        policy: variant.stockPolicy,
+        sellableQuantity: sellableStockQuantity(variant, locations.flatMap(({ balances }) => balances)),
+        locations: locations.map(({ balances, ...location }) => ({
+            ...location,
+            onHand: balances[0]?.onHandQuantity ?? 0,
+            reserved: balances[0]?.reservedQuantity ?? 0,
+            sellableQuantity: sellableStockQuantity(variant, balances),
+        })),
+    };
 }
 
 export function setVariantStockPolicy(variantId: number, policy: VariantStockPolicy) {

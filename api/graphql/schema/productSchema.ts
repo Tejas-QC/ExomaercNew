@@ -109,6 +109,7 @@ const productSchema = `#graphql
 
     type ProductListItem {
         stockStatus: ProductStockStatus!
+        sellableQuantity: Int!
         id: Int!
         name: String!
         slug: String!

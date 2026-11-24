@@ -3,7 +3,7 @@ import { gql } from "@apollo/client";
 export type StockLocation = { id: number; code: string; name: string; description: string | null; isActive: boolean };
 export type StockRow = {
     id: number; productId: number; productName: string; sku: string; barcode: string | null;
-    onHandQuantity: number; reservedQuantity: number; availableQuantity: number; lowStockThreshold: number | null;
+    onHandQuantity: number; reservedQuantity: number; sellableQuantity: number; lowStockThreshold: number | null;
 };
 export type StockMovement = {
     id: number; sku: string; productName: string; locationName: string; movementType: string;
@@ -15,7 +15,7 @@ export const STOCK_LOCATIONS = gql`query StockLocations { stockLocations { id co
 export const INVENTORY_STOCK = gql`
     query InventoryStock($locationId: Int!, $search: String!, $level: StockLevel, $first: Int!, $after: Int) {
         inventoryStock(locationId: $locationId, search: $search, level: $level, first: $first, after: $after) {
-            data { id productId productName sku barcode onHandQuantity reservedQuantity availableQuantity lowStockThreshold }
+            data { id productId productName sku barcode onHandQuantity reservedQuantity sellableQuantity lowStockThreshold }
             pageInfo { hasNextPage endCursor }
         }
     }
@@ -40,11 +40,11 @@ export const SET_THRESHOLD = gql`
 
 export type VariantStockPolicy = "IN_STOCK" | "OUT_OF_STOCK" | "BACKORDER";
 export type VariantStock = {
-    policy: VariantStockPolicy;
-    locations: { id: number; name: string; code: string; onHand: number; reserved: number }[];
+    policy: VariantStockPolicy; sellableQuantity: number;
+    locations: { id: number; name: string; code: string; onHand: number; reserved: number; sellableQuantity: number }[];
 };
 export const VARIANT_STOCK = gql`
-    query VariantStock($variantId: Int!) { variantStock(variantId: $variantId) { policy locations { id name code onHand reserved } } }
+    query VariantStock($variantId: Int!) { variantStock(variantId: $variantId) { policy sellableQuantity locations { id name code onHand reserved sellableQuantity } } }
 `;
 export const SET_VARIANT_STOCK_POLICY = gql`
     mutation SetVariantStockPolicy($variantId: Int!, $policy: VariantStockPolicy!) {

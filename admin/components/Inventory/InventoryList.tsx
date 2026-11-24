@@ -65,10 +65,11 @@ export default function InventoryList() {
         { id: "barcode", header: "Barcode", cell: ({ row }) => row.original.barcode ?? "—" },
         { accessorKey: "onHandQuantity", header: "On hand" },
         { accessorKey: "reservedQuantity", header: "Reserved" },
-        { id: "available", header: "Available", cell: ({ row: { original } }) => {
-            const low = original.lowStockThreshold !== null && original.availableQuantity <= original.lowStockThreshold;
-            return <span className={low ? "font-medium text-amber-800" : undefined}>
-                {original.availableQuantity}{low && " · Low"}
+        { id: "available", header: "Available to sell", cell: ({ row: { original } }) => {
+            const quantity = original.sellableQuantity;
+            const low = quantity > 0 && original.lowStockThreshold !== null && quantity <= original.lowStockThreshold;
+            return <span className={quantity === 0 ? "font-medium text-destructive" : low ? "font-medium text-amber-800" : "tabular-nums"}>
+                {quantity}{low && " · Low"}
             </span>;
         } },
         { id: "threshold", header: "Low-stock threshold", cell: ({ row }) => row.original.lowStockThreshold ?? "—" },

@@ -1,8 +1,8 @@
 export default `#graphql
     enum StockLevel { IN_STOCK LOW OUT }
     enum VariantStockPolicy { IN_STOCK OUT_OF_STOCK BACKORDER }
-    type VariantLocationStock { id: Int! name: String! code: String! onHand: Int! reserved: Int! }
-    type VariantStock { policy: VariantStockPolicy! locations: [VariantLocationStock!]! }
+    type VariantLocationStock { id: Int! name: String! code: String! onHand: Int! reserved: Int! sellableQuantity: Int! }
+    type VariantStock { policy: VariantStockPolicy! sellableQuantity: Int! locations: [VariantLocationStock!]! }
     enum StockChangeType { OPENING RECEIPT ADJUSTMENT }
     enum InventoryMovementType { OPENING RECEIPT ADJUSTMENT TRANSFER_OUT TRANSFER_IN RESERVE RELEASE EXPIRE COMMIT }
     type StockLocation { id: Int! code: String! name: String! description: String isActive: Boolean! }
@@ -15,6 +15,7 @@ export default `#graphql
         onHandQuantity: Int!
         reservedQuantity: Int!
         availableQuantity: Int!
+        sellableQuantity: Int!
         lowStockThreshold: Int
     }
     type StockMovementRow {

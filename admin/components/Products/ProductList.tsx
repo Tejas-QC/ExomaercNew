@@ -127,6 +127,11 @@ export default function ProductList() {
             const { label, color } = stockStatusStyles[row.original.stockStatus];
             return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${color}`}>{label}</span>;
         } },
+        { accessorKey: "sellableQuantity", header: "Available to sell", cell: ({ row }) => (
+            <span className={row.original.sellableQuantity === 0 ? "font-medium text-destructive" : "tabular-nums"}>
+                {row.original.sellableQuantity.toLocaleString()}
+            </span>
+        ) },
         { id: "date", header: "Date", cell: ({ row: { original } }) => <div className="text-xs">
             <p className="font-medium">{statuses.find(({ value }) => value === original.status)?.label}</p>
             <time dateTime={original.updatedAt} className="text-slate-600">{date.format(new Date(original.updatedAt))}</time>

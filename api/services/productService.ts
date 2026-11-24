@@ -2,6 +2,7 @@ import { Prisma } from "../generated/prisma/client.js";
 import prisma from "../lib/prisma.js";
 import { catalogPage, catalogPageSize, catalogSlug, catalogText, invalidCatalogInput } from "./catalogService.js";
 import { order, productWrite } from "./attributeService.js";
+import { canSellVariantStock, sellableStockQuantity } from "./inventoryService.js";
 import { productDescription } from "./productDescription.js";
 
 type ProductType = "SIMPLE" | "VARIABLE";
@@ -114,15 +115,16 @@ export async function listProducts(filters: {
         },
     });
     return catalogPage(rows.map((product) => {
-        const sellable = product.variants.filter(({ isActive, stockPolicy }) => isActive && stockPolicy !== "OUT_OF_STOCK");
+        const sellable = product.variants.filter(canSellVariantStock);
         const balances = sellable.flatMap(({ inventoryBalances }) => inventoryBalances);
         const available = balances.map(({ onHandQuantity, reservedQuantity, lowStockThreshold }) => ({
             quantity: onHandQuantity - reservedQuantity, lowStockThreshold,
         }));
-        const stockStatus = !available.some(({ quantity }) => quantity > 0)
+        const sellableQuantity = Math.min(2_147_483_647, sellable.reduce((sum, variant) => sum + sellableStockQuantity(variant, variant.inventoryBalances), 0));
+        const stockStatus = sellableQuantity === 0
             ? sellable.some(({ stockPolicy }) => stockPolicy === "BACKORDER") ? "BACKORDER" : "OUT"
-            : available.some(({ quantity, lowStockThreshold }) => lowStockThreshold !== null && quantity <= lowStockThreshold) ? "LOW" : "IN_STOCK";
-        return { ...product, stockStatus };
+            : available.some(({ quantity, lowStockThreshold }) => quantity > 0 && lowStockThreshold !== null && quantity <= lowStockThreshold) ? "LOW" : "IN_STOCK";
+        return { ...product, stockStatus, sellableQuantity };
     }), take);
 }
 
