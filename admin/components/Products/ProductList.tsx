@@ -38,7 +38,7 @@ export default function ProductList() {
         setFilters((previous) => ({ ...previous, search: value }));
         resetPagination();
     }, [resetPagination]);
-    const choices = useQuery<ProductChoices>(GET_PRODUCT_CHOICES, { skip: !allowed });
+    const choices = useQuery<ProductChoices>(GET_PRODUCT_CHOICES, { skip: !allowed, fetchPolicy: "no-cache" });
     const result = useQuery<{ catalogProducts: CursorPage<ProductRow> }>(GET_PRODUCTS, {
         skip: !allowed, fetchPolicy: "no-cache",
         variables: { ...filters, first: pagination.pageSize, after: cursors[pagination.pageIndex] ?? null },
@@ -106,9 +106,8 @@ export default function ProductList() {
                 : <span className="font-semibold">{original.name}</span>}
             <div className="flex flex-wrap items-center gap-2 text-xs">
                 {edit && <Link href={`/products/${original.id}`} className="text-brand-blue-dark hover:underline">Edit</Link>}
-                {deletable && <Button type="button" variant="destructive" size="icon-xs"
-                    aria-label={`Delete ${original.name}`} title={`Delete ${original.name}`}
-                    disabled={bulkDisabled} onClick={() => setTarget(original)}><Trash2 aria-hidden="true" /></Button>}
+                {deletable && <button type="button" className="text-destructive hover:underline disabled:opacity-50"
+                    aria-label={`Delete ${original.name}`} disabled={bulkDisabled} onClick={() => setTarget(original)}>Delete</button>}
                 <span className="text-slate-500">{original.type === "SIMPLE" ? "Simple" : `${original.variantCount} variations`}</span>
             </div>
         </div> },
