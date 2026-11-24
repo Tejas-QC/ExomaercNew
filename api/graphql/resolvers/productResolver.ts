@@ -5,7 +5,8 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import prisma from "../../lib/prisma.js";
 import { deleteAttribute, listAttributes, saveAttribute, type AttributeInput } from "../../services/attributeService.js";
 import { catalogService } from "../../services/catalogService.js";
-import { deleteProduct, getProduct, listProducts, listTaxClasses, publicProduct, saveProduct, type ProductInput } from "../../services/productService.js";
+import { deleteProduct, deleteProducts, getProduct, listProducts, listTaxClasses, publicProduct, saveProduct,
+    updateProductStatuses, type ProductInput, type ProductStatus } from "../../services/productService.js";
 
 const productPermissions = ["list-products", "add-products", "edit-products"];
 const imageResolvers = { images: (row: { images: { media: unknown }[] }) => row.images.map(({ media }) => media) };
@@ -73,5 +74,8 @@ export default {
         createProduct: checkPermission("add-products")((_: unknown, { input }: { input: ProductInput }) => saveProduct(null, input)),
         updateProduct: checkPermission("edit-products")((_: unknown, { id, input }: { id: number; input: ProductInput }) => saveProduct(id, input)),
         deleteProduct: checkPermission("delete-products")((_: unknown, { id }: { id: number }) => deleteProduct(id)),
+        updateProductStatuses: checkPermission("edit-products")((_: unknown, { ids, status }: { ids: number[]; status: ProductStatus }) =>
+            updateProductStatuses(ids, status)),
+        deleteProducts: checkPermission("delete-products")((_: unknown, { ids }: { ids: number[] }) => deleteProducts(ids)),
     },
 };

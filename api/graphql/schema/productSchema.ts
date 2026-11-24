@@ -177,6 +177,8 @@ const productSchema = `#graphql
         createProduct(input: ProductInput!): SavedCatalogRecord!
         updateProduct(id: Int!, input: ProductInput!): SavedCatalogRecord!
         deleteProduct(id: Int!): Boolean!
+        updateProductStatuses(ids: [Int!]!, status: ProductStatus!): Int!
+        deleteProducts(ids: [Int!]!): Int!
     }
 `;
 

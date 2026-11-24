@@ -5,7 +5,7 @@ import { order, productWrite } from "./attributeService.js";
 import { productDescription } from "./productDescription.js";
 
 type ProductType = "SIMPLE" | "VARIABLE";
-type ProductStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
+export type ProductStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 
 export type VariantInput = {
     id?: number | null;
@@ -51,6 +51,11 @@ function ids(values: number[], label: string, max: number) {
         invalidCatalogInput(`${label} must contain up to ${max} unique selections.`);
     }
     return values;
+}
+
+function selectedProducts(productIds: number[]) {
+    if (!productIds.length) invalidCatalogInput("Select at least one product.");
+    return { id: { in: ids(productIds, "Products", 100) } };
 }
 
 function money(value: string | null | undefined, label: string, required = false) {
@@ -202,6 +207,38 @@ export async function saveProduct(id: number | null, input: ProductInput) {
         }
         return product;
     }, { isolationLevel: "Serializable", timeout: 20_000 }));
+}
+
+export function updateProductStatuses(productIds: number[], status: ProductStatus) {
+    const where = selectedProducts(productIds);
+    return productWrite(() => prisma.$transaction(async (tx) => {
+        const products = await tx.product.findMany({
+            where,
+            select: { name: true, variants: { where: { isActive: true }, take: 1, select: { id: true } } },
+        });
+        if (products.length !== productIds.length) invalidCatalogInput("One or more selected products no longer exist.");
+
+        if (status === "PUBLISHED") {
+            const blocked = products.find(({ variants }) => !variants.length);
+            if (blocked) invalidCatalogInput(`"${blocked.name}" needs at least one active variant before publishing.`);
+
+            await tx.product.updateMany({
+                where: { ...where, publishedAt: null }, data: { status, publishedAt: new Date() },
+            });
+            await tx.product.updateMany({ where: { ...where, status: { not: status } }, data: { status } });
+        } else {
+            await tx.product.updateMany({
+                where: { ...where, OR: [{ status: { not: status } }, { publishedAt: { not: null } }] },
+                data: { status, publishedAt: null },
+            });
+        }
+        return products.length;
+    }, { isolationLevel: "Serializable" }));
+}
+
+export function deleteProducts(productIds: number[]) {
+    const where = selectedProducts(productIds);
+    return productWrite(async () => (await prisma.product.deleteMany({ where })).count);
 }
 
 export function deleteProduct(id: number) {

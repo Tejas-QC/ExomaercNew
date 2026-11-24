@@ -86,7 +86,7 @@ export default function MediaLibrary() {
     return (
         <section className="space-y-5">
             <AdminListHeader title="Media Library" description="Upload and reuse catalog images."
-                addAction={hasPermission(user, PERMISSIONS.MEDIA.ADD) ? { label: "Upload Image", href: "/media/add" } : undefined} />
+                addAction={hasPermission(user, PERMISSIONS.MEDIA.ADD) ? { label: "Upload Images", href: "/media/add" } : undefined} />
             {tag && <Button variant="outline" onClick={() => { setTag(null); resetPagination(); }}>
                 Clear tag filter · {tag.name}
             </Button>}

@@ -5,14 +5,12 @@ import { X, AlertTriangle } from "lucide-react";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 
-interface DeleteAlertModalProps {
+type DeleteAlertModalProps = {
     isOpen: boolean;
     onClose: () => void;
-    onConfirm: (itemId: number) => void;
     loadingDelete: boolean;
-    itemId: number;
     name?: string;
-}
+} & ({ itemId: number; onConfirm: (itemId: number) => void } | { itemId?: undefined; onConfirm: () => void });
 
 export default function DeleteAlertModal({
     isOpen,
@@ -81,7 +79,8 @@ export default function DeleteAlertModal({
                     <Button
                         disabled={loadingDelete}
                         onClick={() => {
-                            onConfirm(itemId);
+                            if (itemId === undefined) onConfirm();
+                            else onConfirm(itemId);
                             onClose();
                         }}
                         className="rounded-md bg-red-600 px-4 py-2 text-white hover:bg-red-700"

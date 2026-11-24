@@ -56,6 +56,10 @@ export const GET_PRODUCTS = gql`
 export const CREATE_PRODUCT = gql`mutation CreateProduct($input: ProductInput!) { createProduct(input: $input) { id } }`;
 export const UPDATE_PRODUCT = gql`mutation UpdateProduct($id: Int!, $input: ProductInput!) { updateProduct(id: $id, input: $input) { id } }`;
 export const DELETE_PRODUCT = gql`mutation DeleteProduct($id: Int!) { deleteProduct(id: $id) }`;
+export const UPDATE_PRODUCT_STATUSES = gql`
+    mutation UpdateProductStatuses($ids: [Int!]!, $status: ProductStatus!) { updateProductStatuses(ids: $ids, status: $status) }
+`;
+export const DELETE_PRODUCTS = gql`mutation DeleteProducts($ids: [Int!]!) { deleteProducts(ids: $ids) }`;
 export const CREATE_ATTRIBUTE = gql`mutation CreateAttribute($input: AttributeInput!) { createAttribute(input: $input) { id } }`;
 export const UPDATE_ATTRIBUTE = gql`mutation UpdateAttribute($id: Int!, $input: AttributeInput!) { updateAttribute(id: $id, input: $input) { id } }`;
 export const DELETE_ATTRIBUTE = gql`mutation DeleteAttribute($id: Int!) { deleteAttribute(id: $id) }`;
