@@ -115,6 +115,7 @@ const productSchema = `#graphql
         images: [CatalogImage!]!
         variantCount: Int!
         sku: String
+        variantSkus: [String!]!
         minPrice: String
         maxPrice: String
         categories: [MediaReference!]!

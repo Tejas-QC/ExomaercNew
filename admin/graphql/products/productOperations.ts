@@ -16,7 +16,7 @@ export type Product = {
     categoryIds: number[]; attributeValueIds: number[]; images: CatalogImage[]; variants: Variant[];
 };
 export type ProductRow = Pick<Product, "id" | "name" | "slug" | "type" | "status" | "images"> & {
-    sku: string | null; minPrice: string | null; maxPrice: string | null; updatedAt: string;
+    variantSkus: string[]; minPrice: string | null; maxPrice: string | null; updatedAt: string;
     categories: { id: number; name: string }[];
     variantCount: number; brand: { name: string } | null;
 };
@@ -48,7 +48,7 @@ export const GET_PRODUCT = gql`
 export const GET_PRODUCTS = gql`
   query CatalogProducts($search: String!, $status: ProductStatus, $brandId: Int, $categoryId: Int, $first: Int!, $after: Int) {
     catalogProducts(search: $search, status: $status, brandId: $brandId, categoryId: $categoryId, first: $first, after: $after) {
-      data { id name slug type status brand { name } sku minPrice maxPrice categories { id name } updatedAt variantCount images { id url altText } }
+      data { id name slug type status brand { name } variantSkus minPrice maxPrice categories { id name } updatedAt variantCount images { id url altText } }
       pageInfo { hasNextPage endCursor }
     }
   }

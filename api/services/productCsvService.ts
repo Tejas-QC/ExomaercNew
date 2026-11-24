@@ -14,7 +14,7 @@ const variantFields = [
     "optionValueIds", "variantMediaIds",
 ] as const;
 const columns = [...baseFields, ...variantFields];
-type CsvRow = Record<(typeof columns)[number], string>;
+type CsvRow = Record<(typeof columns)[number], string> & { brandSlug?: string; categorySlugs?: string };
 type ImportIssue = { line: number; field: string; message: string };
 
 const list = (values: number[]) => values.join("|");
@@ -128,10 +128,22 @@ export async function importProductsCsv(csv: string, inputType: GraphQLInputObje
             }
         }
     }
-    const attributes = attributeSlugs.size ? await prisma.attribute.findMany({
-        where: { slug: { in: [...attributeSlugs] } },
-        select: { slug: true, values: { select: { slug: true, id: true } } },
-    }) : [];
+    const brandSlugs = [...new Set(records.flatMap(({ record }) => {
+        const slug = record.brandSlug?.trim().toLowerCase();
+        return slug ? [slug] : [];
+    }))];
+    const categorySlugs = [...new Set(records.flatMap(({ record }) =>
+        record.categorySlugs?.split("|").map((slug) => slug.trim().toLowerCase()).filter(Boolean) ?? []))];
+    const [attributes, brands, categories] = await Promise.all([
+        attributeSlugs.size ? prisma.attribute.findMany({
+            where: { slug: { in: [...attributeSlugs] } },
+            select: { slug: true, values: { select: { slug: true, id: true } } },
+        }) : [],
+        brandSlugs.length ? prisma.brand.findMany({ where: { slug: { in: brandSlugs } }, select: { slug: true, id: true } }) : [],
+        categorySlugs.length ? prisma.category.findMany({ where: { slug: { in: categorySlugs } }, select: { slug: true, id: true } }) : [],
+    ]);
+    const brandIds = new Map(brands.map(({ slug, id }) => [slug, id]));
+    const categoryIds = new Map(categories.map(({ slug, id }) => [slug, id]));
     const optionIds = new Map<string, number>(attributes.flatMap(({ slug, values }) =>
         values.map((value) => [`${slug}:${value.slug}`, value.id] as const)));
     function resolveOptions(value?: string) {
@@ -152,12 +164,32 @@ export async function importProductsCsv(csv: string, inputType: GraphQLInputObje
     for (const { record, info } of records) {
         try {
             const product = groupFields(record, resolveOptions);
+            const rowIssues: ImportIssue[] = [];
+            const brandSlug = record.brandSlug?.trim().toLowerCase();
+            if (brandSlug) {
+                const id = brandIds.get(brandSlug);
+                if (!id || record.brandId?.trim()) rowIssues.push({ line: info.lines, field: "brandSlug",
+                    message: record.brandId?.trim() ? "Use brandId or brandSlug in this row." : `Brand "${brandSlug}" does not exist.` });
+                else product.brandId = id;
+            }
+            if (record.categorySlugs?.trim()) {
+                const slugs = record.categorySlugs.split("|").map((slug) => slug.trim().toLowerCase());
+                const missing = slugs.find((slug) => !categoryIds.has(slug));
+                if (missing !== undefined || record.categoryIds?.trim()) rowIssues.push({ line: info.lines, field: "categorySlugs",
+                    message: record.categoryIds?.trim() ? "Use categoryIds or categorySlugs in this row."
+                        : `Category "${missing || "(empty slug)"}" does not exist.` });
+                else product.categoryIds = slugs.map((slug) => categoryIds.get(slug)!);
+            }
             let group = groups.get(product.slug);
             if (!group) {
                 group = { product, variants: [], lines: [], variantLines: [], invalid: false };
                 groups.set(product.slug, group);
             }
             group.lines.push(info.lines);
+            if (rowIssues.length) {
+                group.invalid = true;
+                issues.push(...rowIssues);
+            }
             if (JSON.stringify(group.product) !== JSON.stringify(product)) {
                 group.invalid = true;
                 issues.push({ line: info.lines, field: "product", message: "Product fields must match across rows with the same slug." });
@@ -192,6 +224,7 @@ export async function importProductsCsv(csv: string, inputType: GraphQLInputObje
 
     let imported = 0;
     for (const [slug, group] of groups) {
+        if (group.invalid) continue;
         const before = issues.length;
         const values = coerceInputValue({ ...group.product, variants: group.variants }, inputType, (path, _value, error) => {
             const line = path[0] === "variants" && typeof path[1] === "number" ? group.variantLines[path[1]] : group.lines[0];
@@ -201,7 +234,7 @@ export async function importProductsCsv(csv: string, inputType: GraphQLInputObje
                 : error.message;
             issues.push({ line, field, message });
         }) as ProductInput;
-        if (group.invalid || issues.length !== before) continue;
+        if (issues.length !== before) continue;
         try {
             const existing = await prisma.product.findUnique({ where: { slug }, select: { id: true } });
             const permission = existing ? "edit-products" : "add-products";

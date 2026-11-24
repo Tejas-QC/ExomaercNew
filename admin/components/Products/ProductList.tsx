@@ -67,7 +67,15 @@ export default function ProductList() {
                 <span className="text-slate-500">{original.type === "SIMPLE" ? "Simple" : `${original.variantCount} variations`}</span>
             </div>
         </div> },
-        { id: "sku", header: "SKU", cell: ({ row }) => row.original.sku || "—" },
+        { id: "sku", header: "SKU", cell: ({ row: { original } }) => {
+            const skus = original.variantSkus;
+            if (!skus.length) return "—";
+            if (skus.length <= 2) return <ul className="space-y-1 text-xs">{skus.map((sku) => <li key={sku}>{sku}</li>)}</ul>;
+            return <details className="min-w-36 text-xs">
+                <summary className="cursor-pointer text-brand-blue-dark">{skus.length} variation SKUs</summary>
+                <ul className="mt-1 max-h-36 space-y-1 overflow-y-auto">{skus.map((sku) => <li key={sku}>{sku}</li>)}</ul>
+            </details>;
+        } },
         { id: "price", header: "Price", cell: ({ row: { original } }) => !original.minPrice ? "—"
             : original.minPrice === original.maxPrice ? original.minPrice : `${original.minPrice} – ${original.maxPrice}` },
         { id: "categories", header: "Categories", cell: ({ row }) => <div className="max-w-56 whitespace-normal">

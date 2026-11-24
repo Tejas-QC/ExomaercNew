@@ -25,6 +25,7 @@ export default {
             ...imageResolvers,
             variantCount: (row: { variants: unknown[] }) => row.variants.length,
             sku: (row: { variants: { sku: string }[] }) => row.variants.length === 1 ? row.variants[0].sku : null,
+            variantSkus: (row: { variants: { sku: string }[] }) => row.variants.map(({ sku }) => sku),
             minPrice: (row: { variants: { price: Prisma.Decimal }[] }) => priceBoundary(row.variants, "min"),
             maxPrice: (row: { variants: { price: Prisma.Decimal }[] }) => priceBoundary(row.variants, "max"),
             categories: (row: { categories: { category: unknown }[] }) => row.categories.map(({ category }) => category),

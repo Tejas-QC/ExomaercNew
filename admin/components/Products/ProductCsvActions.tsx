@@ -90,6 +90,10 @@ export default function ProductCsvActions({ canImport, canExport, onImported }: 
                 Upload images in Media Library first. Use their Media IDs in <code>productMediaIds</code> or <code>variantMediaIds</code>,
                 separated by <code>|</code>. The first product image is the main image.
             </p>
+            <p className="text-sm text-slate-600">
+                Use existing <code>brandId</code> and <code>categoryIds</code>, or add <code>brandSlug</code> and <code>categorySlugs</code> columns.
+                Separate multiple categories with <code>|</code> and repeat the brand and categories on every row for a variable product.
+            </p>
             <label htmlFor="product-csv" className="block text-sm font-medium">Product CSV (up to 64 KB)</label>
             <Input id="product-csv" name="csv" type="file" accept=".csv,text/csv" required disabled={importing} />
             <Button type="submit" disabled={importing}>{importing ? "Importing…" : "Run Import"}</Button>
