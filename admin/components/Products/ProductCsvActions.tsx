@@ -86,6 +86,10 @@ export default function ProductCsvActions({ canImport, canExport, onImported }: 
         </div>
         {showImport && <form onSubmit={upload} className="space-y-3 rounded-lg border bg-white p-4">
             <p>Use one row per SKU and include every variant for each product slug. Imports replace the saved product and variant list for matching slugs.</p>
+            <p className="text-sm text-slate-600">
+                Upload images in Media Library first. Use their Media IDs in <code>productMediaIds</code> or <code>variantMediaIds</code>,
+                separated by <code>|</code>. The first product image is the main image.
+            </p>
             <label htmlFor="product-csv" className="block text-sm font-medium">Product CSV (up to 64 KB)</label>
             <Input id="product-csv" name="csv" type="file" accept=".csv,text/csv" required disabled={importing} />
             <Button type="submit" disabled={importing}>{importing ? "Importing…" : "Run Import"}</Button>

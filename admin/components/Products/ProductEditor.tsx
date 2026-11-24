@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
-import { ChevronDown, Fingerprint, Layers3, Settings2, Trash2, Truck } from "lucide-react";
+import { ChevronDown, Fingerprint, Layers3, ListTree, Settings2, Trash2, Truck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -37,7 +37,7 @@ const productSections = [
     { id: "identifiers", label: "Inventory", icon: Fingerprint },
     { id: "shipping", label: "Shipping", icon: Truck },
     { id: "attributes", label: "Attributes", icon: Layers3 },
-    { id: "variations", label: "Variations", icon: Layers3 },
+    { id: "variations", label: "Variations", icon: ListTree },
 ] as const;
 type ProductSection = (typeof productSections)[number]["id"];
 

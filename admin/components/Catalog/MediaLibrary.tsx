@@ -48,8 +48,12 @@ export default function MediaLibrary() {
             toast.error(getGraphQLError(error));
         }
     }
+    const canDelete = hasPermission(user, PERMISSIONS.MEDIA.DELETE);
     const columns: ColumnDef<MediaAsset>[] = [
-        { id: "preview", header: "Preview", cell: ({ row }) => <MediaThumbnail image={row.original} /> },
+        { id: "preview", header: "Preview", cell: ({ row }) => <MediaThumbnail image={row.original}
+            removeLabel={`Delete ${row.original.originalFilename} from Media Library`}
+            onRemove={canDelete ? () => setTarget(row.original) : undefined} removeDisabled={deleting} /> },
+        { accessorKey: "id", header: "Media ID" },
         { accessorKey: "originalFilename", header: "Filename" },
         { accessorKey: "altText", header: "Alt text", cell: ({ row }) => row.original.altText || "—" },
         { id: "size", header: "Dimensions and size", cell: ({ row }) =>
@@ -75,8 +79,7 @@ export default function MediaLibrary() {
         { id: "actions", header: "Actions", cell: ({ row }) => (
             <TableActions editHref={`/media/${row.original.id}`}
                 showEdit={hasPermission(user, PERMISSIONS.MEDIA.EDIT)}
-                showDelete={hasPermission(user, PERMISSIONS.MEDIA.DELETE)} disabled={deleting}
-                onDelete={() => setTarget(row.original)} />
+                showDelete={false} />
         ) },
     ];
 

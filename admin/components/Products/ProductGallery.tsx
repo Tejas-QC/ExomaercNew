@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ImageIcon, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MediaBrowser } from "@/components/Catalog/MediaPicker";
 import MediaThumbnail from "@/components/Catalog/MediaThumbnail";
@@ -27,7 +27,8 @@ export default function ProductGallery({ images, onChange, canBrowse, canUpload 
         </div>}
         {images.length > 0 && <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
             {images.map((image, index) => <li key={image.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 p-2">
-                <MediaThumbnail image={image} />
+                <MediaThumbnail image={image} removeLabel={`Remove image ${index + 1}`}
+                    onRemove={() => onChange(images.filter((item) => item.id !== image.id))} />
                 <div className="min-w-0 flex-1 space-y-1">
                     <p className="text-xs font-medium text-slate-700">{featuredFirst && index === 0 ? "Main image" : `Image ${index + 1}`}</p>
                     <div className="flex gap-1">
@@ -35,8 +36,7 @@ export default function ProductGallery({ images, onChange, canBrowse, canUpload 
                             disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp aria-hidden="true" /></Button>
                         <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move image ${index + 1} down`}
                             disabled={index === images.length - 1} onClick={() => move(index, 1)}><ArrowDown aria-hidden="true" /></Button>
-                        <Button type="button" variant="destructive" size="icon-xs" aria-label={`Remove image ${index + 1}`}
-                            onClick={() => onChange(images.filter((item) => item.id !== image.id))}><X aria-hidden="true" /></Button>
+
                     </div>
                 </div>
             </li>)}

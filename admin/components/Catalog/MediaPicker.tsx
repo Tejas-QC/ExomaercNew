@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "@apollo/client/react";
 import { Dialog } from "@base-ui/react/dialog";
-import { Check, ImagePlus, Trash2, Upload, X } from "lucide-react";
+import { Check, ImagePlus, Upload, X } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -183,12 +183,7 @@ export default function MediaPicker({ label, value, onChange, canBrowse, canUplo
     canUpload?: boolean;
 }) {
     return <div className="space-y-2">
-        {value && <div className="flex items-center gap-2">
-            <MediaThumbnail image={value} />
-            <Button type="button" variant="destructive" size="icon-sm" aria-label="Remove image" title="Remove image" onClick={() => onChange(null)}>
-                <Trash2 aria-hidden="true" />
-            </Button>
-        </div>}
+        {value && <div className="p-1.5"><MediaThumbnail image={value} onRemove={() => onChange(null)} /></div>}
         <MediaBrowser label={value ? "Replace image" : label} canBrowse={canBrowse} canUpload={canUpload}
             onSelect={([image]) => onChange(image)} />
     </div>;

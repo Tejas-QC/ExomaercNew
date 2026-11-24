@@ -64,7 +64,7 @@ function unescape(value: string | undefined) {
     return value?.replace(/^'(?=[=+@\-\t\r\uFF1D\uFF0B\uFF0D\uFF20])/, "");
 }
 
-function groupFields(row: CsvRow) {
+function groupFields(row: CsvRow, resolveOptions: (value?: string) => number[]) {
     return {
         slug: catalogSlug(unescape(row.slug)?.trim() || unescape(row.name)?.trim() || "", 191),
         name: unescape(row.name) ?? "",
@@ -77,12 +77,12 @@ function groupFields(row: CsvRow) {
         seoTitle: unescape(row.seoTitle),
         metaDescription: unescape(row.metaDescription),
         categoryIds: parseIds(row.categoryIds),
-        attributeValueIds: parseIds(row.attributeValueIds),
+        attributeValueIds: resolveOptions(row.attributeValueIds),
         mediaIds: parseIds(row.productMediaIds),
     };
 }
 
-function variantFieldsFromRow(row: CsvRow) {
+function variantFieldsFromRow(row: CsvRow, resolveOptions: (value?: string) => number[]) {
     return {
         sku: unescape(row.sku) ?? "",
         barcode: unescape(row.barcode),
@@ -92,7 +92,7 @@ function variantFieldsFromRow(row: CsvRow) {
         widthMm: optionalNumber(row.widthMm), heightMm: optionalNumber(row.heightMm),
         isActive: !row.isActive?.trim() || row.isActive.trim() === "true" ? true
             : row.isActive.trim() === "false" ? false : row.isActive,
-        optionValueIds: parseIds(row.optionValueIds),
+        optionValueIds: resolveOptions(row.optionValueIds),
         mediaIds: parseIds(row.variantMediaIds),
     };
 }
@@ -118,6 +118,30 @@ export async function importProductsCsv(csv: string, inputType: GraphQLInputObje
     }
     if (!records.length || records.length > 500) invalidCatalogInput("Import between 1 and 500 product rows.");
 
+    const attributeSlugs = new Set<string>();
+    const optionReference = /^([a-z0-9-]+):([a-z0-9-]+)$/;
+    for (const { record } of records) {
+        for (const field of [record.attributeValueIds, record.optionValueIds]) {
+            for (const token of field?.split("|") ?? []) {
+                const match = optionReference.exec(token.trim().toLowerCase());
+                if (match) attributeSlugs.add(match[1]);
+            }
+        }
+    }
+    const attributes = attributeSlugs.size ? await prisma.attribute.findMany({
+        where: { slug: { in: [...attributeSlugs] } },
+        select: { slug: true, values: { select: { slug: true, id: true } } },
+    }) : [];
+    const optionIds = new Map<string, number>(attributes.flatMap(({ slug, values }) =>
+        values.map((value) => [`${slug}:${value.slug}`, value.id] as const)));
+    function resolveOptions(value?: string) {
+        if (!value?.trim()) return [];
+        return value.split("|").map((entry) => {
+            const token = entry.trim().toLowerCase();
+            return optionIds.get(token) ?? optionalNumber(token) ?? Number.NaN;
+        });
+    }
+
     const groups = new Map<string, {
         product: ReturnType<typeof groupFields>;
         variants: ReturnType<typeof variantFieldsFromRow>[];
@@ -127,7 +151,7 @@ export async function importProductsCsv(csv: string, inputType: GraphQLInputObje
     }>();
     for (const { record, info } of records) {
         try {
-            const product = groupFields(record);
+            const product = groupFields(record, resolveOptions);
             let group = groups.get(product.slug);
             if (!group) {
                 group = { product, variants: [], lines: [], variantLines: [], invalid: false };
@@ -138,7 +162,7 @@ export async function importProductsCsv(csv: string, inputType: GraphQLInputObje
                 group.invalid = true;
                 issues.push({ line: info.lines, field: "product", message: "Product fields must match across rows with the same slug." });
             }
-            const variant = variantFieldsFromRow(record);
+            const variant = variantFieldsFromRow(record, resolveOptions);
             // Exported drafts may have no variant rows.
             if (variant.sku.trim() || variant.price || product.type !== "VARIABLE" || product.status === "PUBLISHED") {
                 group.variants.push(variant);
@@ -171,7 +195,11 @@ export async function importProductsCsv(csv: string, inputType: GraphQLInputObje
         const before = issues.length;
         const values = coerceInputValue({ ...group.product, variants: group.variants }, inputType, (path, _value, error) => {
             const line = path[0] === "variants" && typeof path[1] === "number" ? group.variantLines[path[1]] : group.lines[0];
-            issues.push({ line, field: path.join(".") || "product", message: error.message });
+            const field = path.join(".") || "product";
+            const message = path[0] === "attributeValueIds" || path[2] === "optionValueIds"
+                ? "Use an existing attribute value ID or attribute-slug:value-slug (for example, color:black)."
+                : error.message;
+            issues.push({ line, field, message });
         }) as ProductInput;
         if (group.invalid || issues.length !== before) continue;
         try {
