@@ -6,6 +6,8 @@ import { catalogPage, catalogPageSize, catalogSlug, catalogText, invalidCatalogI
 const relations = {
     tags: { include: { mediaTag: true }, orderBy: { mediaTag: { name: "asc" } } },
     categoryImages: { select: { id: true, name: true }, orderBy: { id: "asc" } },
+    productImages: { select: { product: { select: { id: true, name: true } } } },
+    variantImages: { select: { variant: { select: { id: true, sku: true } } } },
     brandLogos: { select: { id: true, name: true }, orderBy: { id: "asc" } },
 } as const;
 
@@ -74,7 +76,9 @@ export const mediaService = {
         const asset = await this.get(id);
         if (!asset) return true;
         const usage = [...asset.categoryImages.map(({ name }) => `category "${name}"`),
-            ...asset.brandLogos.map(({ name }) => `brand "${name}"`)];
+            ...asset.brandLogos.map(({ name }) => `brand "${name}"`),
+            ...asset.productImages.map(({ product }) => `product "${product.name}"`),
+            ...asset.variantImages.map(({ variant }) => `variant "${variant.sku}"`)];
         if (usage.length) invalidCatalogInput(`This image is in use by ${usage.join(", ")}.`);
         try {
             await prisma.mediaAsset.delete({ where: { id } });

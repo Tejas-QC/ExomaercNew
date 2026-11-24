@@ -42,13 +42,14 @@ export default function CatalogEditor({ kind, id }: Props) {
     if (id && !record) return <p role="status">This {kind} could not be found.</p>;
 
     return <CatalogForm key={id ?? "new"} kind={kind} id={id} record={record} tree={tree}
-        canBrowse={hasPermission(user, PERMISSIONS.MEDIA.VIEW)} />;
+        canBrowse={hasPermission(user, PERMISSIONS.MEDIA.VIEW)} canUpload={hasPermission(user, PERMISSIONS.MEDIA.ADD)} />;
 }
 
-function CatalogForm({ kind, id, record, tree, canBrowse }: Props & {
+function CatalogForm({ kind, id, record, tree, canBrowse, canUpload }: Props & {
     record?: Category | Brand | null;
     tree: Category[];
     canBrowse: boolean;
+    canUpload: boolean;
 }) {
     const category = kind === "category";
     const initialCategory = record && "image" in record ? record : null;
@@ -119,7 +120,7 @@ function CatalogForm({ kind, id, record, tree, canBrowse }: Props & {
                         options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]}
                         onChange={(value) => setActive(value === "active")} />
                     <MediaPicker label={category ? "Category Image" : "Brand Logo"} value={image}
-                        canBrowse={canBrowse} onChange={setImage} />
+                        canBrowse={canBrowse} canUpload={canUpload} onChange={setImage} />
                 </div>
                 <TextareaField label="Description" value={description} onChange={(event) => setDescription(event.target.value)} />
                 <InputField label="SEO Title" value={seoTitle} onChange={(event) => setSeoTitle(event.target.value)} />

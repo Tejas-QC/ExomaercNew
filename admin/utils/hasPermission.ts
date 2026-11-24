@@ -26,6 +26,8 @@ export const PERMISSIONS = {
     MEDIA: { VIEW: "list-media", ADD: "add-media", EDIT: "edit-media", DELETE: "delete-media" },
     CATEGORY: { VIEW: "list-categories", ADD: "add-categories", EDIT: "edit-categories", DELETE: "delete-categories" },
     BRAND: { VIEW: "list-brands", ADD: "add-brands", EDIT: "edit-brands", DELETE: "delete-brands" },
+    PRODUCT: { VIEW: "list-products", ADD: "add-products", EDIT: "edit-products", DELETE: "delete-products", IMPORT: "import-products", EXPORT: "export-products" },
+    ATTRIBUTE: { VIEW: "list-attributes", ADD: "add-attributes", EDIT: "edit-attributes", DELETE: "delete-attributes" },
 
     GENERAL_SETTINGS: {
         VIEW: "list-general-settings",
@@ -159,6 +161,8 @@ export type Permission =
     | (typeof PERMISSIONS.MEDIA)[keyof typeof PERMISSIONS.MEDIA]
     | (typeof PERMISSIONS.CATEGORY)[keyof typeof PERMISSIONS.CATEGORY]
     | (typeof PERMISSIONS.BRAND)[keyof typeof PERMISSIONS.BRAND]
+    | (typeof PERMISSIONS.PRODUCT)[keyof typeof PERMISSIONS.PRODUCT]
+    | (typeof PERMISSIONS.ATTRIBUTE)[keyof typeof PERMISSIONS.ATTRIBUTE]
     | (typeof PERMISSIONS.GENERAL_SETTINGS)[keyof typeof PERMISSIONS.GENERAL_SETTINGS]
     | (typeof PERMISSIONS.AGE_GROUP)[keyof typeof PERMISSIONS.AGE_GROUP]
     | (typeof PERMISSIONS.GENDER)[keyof typeof PERMISSIONS.GENDER]

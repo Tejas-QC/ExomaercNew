@@ -4,6 +4,7 @@ import {
     useEffect,
     useRef,
     useState,
+    type ReactNode,
 } from "react";
 import {
     ColumnDef,
@@ -55,6 +56,9 @@ interface DataTableProps<TData> {
         pagination: PaginationState
     ) => void;
     SearchOption?: boolean;
+    searchPlaceholder?: string;
+    toolbar?: ReactNode;
+    compact?: boolean;
     sorting?: SortingState;
     onSortingChange?: (
         updater: (
@@ -77,6 +81,9 @@ export default function DataTable<TData>({
     onSearchChange,
     onPaginationChange,
     SearchOption = false,
+    searchPlaceholder = "Search...",
+    toolbar,
+    compact = false,
     sorting,
     onSortingChange,
     hidePagination = false,
@@ -110,7 +117,7 @@ export default function DataTable<TData>({
         getCoreRowModel: getCoreRowModel(),
     });
 
-    const hideTopBar = !SearchOption && hidePerPageCount;
+    const hideTopBar = !SearchOption && hidePerPageCount && !toolbar;
 
     return (
         <>
@@ -123,18 +130,20 @@ export default function DataTable<TData>({
                     </p>
                 </div>
             ) : (
-                <div className="w-full rounded-lg border bg-white shadow-sm">
+                <div className={compact ? "w-full rounded-xl border border-slate-200 bg-white shadow-sm" : "w-full rounded-lg border bg-white shadow-sm"}>
                     {!hideTopBar && (
-                        <div className="flex flex-col gap-3 border-b p-4">
-                            <div className="flex items-center justify-between gap-5">
+                        <div className={compact ? "flex flex-wrap items-end justify-between gap-3 border-b p-3" : "flex flex-col gap-3 border-b p-4"}>
+                            {toolbar}
+                            <div className="flex flex-wrap items-center justify-between gap-3">
                                 {SearchOption ? (
-                                    <div className="relative w-full max-w-lg">
+                                    <div className={compact ? "relative w-64 max-w-full" : "relative w-full max-w-lg"}>
                                         <Search className="absolute left-2 top-2.5 h-4 w-4 text-accent" />
                                         <Input
-                                            placeholder="Search..."
+                                            placeholder={searchPlaceholder}
+                                            aria-label={searchPlaceholder}
                                             value={globalFilter}
                                             onChange={(e) => setGlobalFilter(e.target.value)}
-                                            className="pl-8 bg-[#eef1f5]"
+                                            className={compact ? "h-9 rounded-md bg-white pl-8" : "pl-8 bg-[#eef1f5]"}
                                         />
                                     </div>
                                 ) : (

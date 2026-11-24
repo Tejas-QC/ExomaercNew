@@ -10,6 +10,8 @@ export type MediaAsset = CatalogImage & {
     tags: { name: string; slug: string }[];
     categoryImages: { id: number; name: string }[];
     brandLogos: { id: number; name: string }[];
+    productImages: { id: number; name: string }[];
+    variantImages: { id: number; name: string }[];
 };
 
 type CatalogEntry = {
@@ -38,6 +40,8 @@ const MEDIA_FIELDS = gql`
         tags { name slug }
         categoryImages { id name }
         brandLogos { id name }
+        productImages { id name }
+        variantImages { id name }
     }
 `;
 const BRAND_FIELDS = gql`
@@ -56,8 +60,11 @@ export const MEDIA_ASSETS = gql`
     ${MEDIA_FIELDS}
 `;
 export const PICK_MEDIA = gql`
-    query PickMedia($search: String!) {
-        mediaAssets(search: $search, first: 30) { data { id url altText originalFilename } }
+    query PickMedia($search: String!, $after: Int) {
+        mediaAssets(search: $search, first: 24, after: $after) {
+            data { id url altText originalFilename }
+            pageInfo { hasNextPage endCursor }
+        }
     }
 `;
 export const MEDIA_ASSET = gql`
@@ -66,7 +73,7 @@ export const MEDIA_ASSET = gql`
 `;
 export const UPLOAD_MEDIA = gql`
     mutation UploadMedia($file: Upload!, $input: MediaInput!) {
-        uploadMediaAsset(file: $file, input: $input) { id }
+        uploadMediaAsset(file: $file, input: $input) { id url altText originalFilename }
     }
 `;
 export const UPDATE_MEDIA = gql`

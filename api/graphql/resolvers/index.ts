@@ -1,3 +1,4 @@
+import productResolver from "./productResolver.js";
 import catalogResolver from "./catalogResolver.js";
 import { customerAccountResolver } from "./customerAccountResolver.js";
 import customerResolver from "./customerResolver.js";
@@ -11,6 +12,7 @@ const resolvers = {
   CustomerAccount: customerResolver.CustomerAccount,
   MediaAsset: catalogResolver.MediaAsset,
   CatalogImage: catalogResolver.CatalogImage,
+  ...productResolver.types,
 
   Query: {
     ...roleResolver.Query,
@@ -18,6 +20,7 @@ const resolvers = {
     ...customerResolver.Query,
     ...customerAccountResolver.Query,
     ...catalogResolver.Query,
+    ...productResolver.Query,
   },
 
   Mutation: {
@@ -26,6 +29,7 @@ const resolvers = {
     ...customerResolver.Mutation,
     ...customerAccountResolver.Mutation,
     ...catalogResolver.Mutation,
+    ...productResolver.Mutation,
     ...adminAuthResolver.Mutation,
   },
 };
