@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCustomerSession } from "../../components/Providers/CustomerSession";
+import { useCustomerSession } from "../../hooks/useCustomerSession";
 
 export function HeroAccountLink() {
   const { customer, loading } = useCustomerSession();

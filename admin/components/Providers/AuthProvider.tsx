@@ -36,6 +36,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
                         </TooltipProvider>
                     </RestoreSession>
                     <Toaster
+                        richColors
                         position="top-right"
                         toastOptions={{
                             duration: 4000,

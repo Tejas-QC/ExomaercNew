@@ -14,7 +14,6 @@ import { useFormHandler } from "@/hooks/useFormHandler";
 import { usePermissionGuard } from "@/hooks/usePermissionGuard";
 import { getGraphQLError } from "@/utils/graphqlError";
 import { hasPermission, PERMISSIONS } from "@/utils/hasPermission";
-import { toastStyles } from "@/utils/toastStyles";
 
 type Role = { id: number; name: string };
 type Staff = { id: number; firstName: string; lastName: string; email: string; roles: Role[] };
@@ -104,7 +103,7 @@ function AdminForm({ admin, assignableRoles }: { admin?: Staff; assignableRoles?
             } else {
                 await createAdmin({ variables: { input: { ...input, password: form.password } } });
             }
-            toast.success(admin ? "Admin updated." : "Admin created.", toastStyles.success);
+            toast.success(admin ? "Admin updated." : "Admin created.");
             router.push("/admins");
         } catch (error) {
             setSaveError(getGraphQLError(error));

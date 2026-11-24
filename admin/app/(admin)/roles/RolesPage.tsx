@@ -8,7 +8,6 @@ import { DELETE_ROLE } from "@/graphql/roles/rolesMutations";
 import { useCancelableQuery } from "@/hooks/useCancelableQuery";
 import { useCancelableMutation } from "@/hooks/useCancelableMutation";
 import { toast } from "sonner";
-import { toastStyles } from "@/utils/toastStyles";
 import { ColumnDef } from "@tanstack/react-table";
 import DeleteAlertModal from "@/components/Modals/DeleteAlertModal";
 import { PERMISSIONS } from "@/utils/hasPermission";
@@ -80,12 +79,12 @@ export default function RolesPage() {
     const [deleteRole, { loading: loadingDelete }] =
         useCancelableMutation(DELETE_ROLE, {
             onCompleted: () => {
-                toast.success("Role deleted successfully", toastStyles.success);
+                toast.success("Role deleted successfully");
                 setDeleteId(null);
                 refetch();
             },
             onError: (error) => {
-                toast.error(getGraphQLError(error), toastStyles.error);
+                toast.error(getGraphQLError(error));
             },
         });
 

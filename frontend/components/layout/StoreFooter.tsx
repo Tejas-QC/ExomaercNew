@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCustomerSession } from "../Providers/CustomerSession";
+import { useCustomerSession } from "../../hooks/useCustomerSession";
 import StoreIcon from "./StoreIcon";
 
 export default function StoreFooter() {

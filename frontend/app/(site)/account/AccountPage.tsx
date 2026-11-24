@@ -8,7 +8,7 @@ import {
   CUSTOMER_FORGOT, CUSTOMER_LOGIN, CUSTOMER_LOGOUT, CUSTOMER_REGISTER,
   CUSTOMER_REQUEST_VERIFICATION, CUSTOMER_RESET, CUSTOMER_VERIFY,
 } from "../../../graphql/customer/accountOperations";
-import { useCustomerSession } from "../../../components/Providers/CustomerSession";
+import { useCustomerSession } from "../../../hooks/useCustomerSession";
 import AccountDetails from "./AccountDetails";
 
 type AccountView = "account" | "login" | "register" | "verify" | "forgot" | "reset";
@@ -126,7 +126,7 @@ export default function AccountPage({ view, token = "", status = "" }: { view: A
           <p className="eyebrow">My account</p>
           <h1 id="account-title">{heading}</h1>
           <p className="account-muted">{verifying ? "Enter your account password to finish verifying your email." : description}</p>
-          {notice && <p className="account-notice" role="status">{notice}</p>}
+          {notice && <p className="account-success" role="status">{notice}</p>}
           {displayError && <p className="account-error" role="alert">{displayError}</p>}
           {view === "reset" && !token ? (
             <p className="account-notice">Open a reset link from your email, or <Link href="/forgot-password">request a new one</Link>.</p>

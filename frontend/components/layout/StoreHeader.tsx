@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCustomerSession } from "../Providers/CustomerSession";
+import { useCustomerSession } from "../../hooks/useCustomerSession";
 import StoreIcon from "./StoreIcon";
 
 export default function StoreHeader() {
