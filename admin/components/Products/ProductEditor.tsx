@@ -9,6 +9,7 @@ import slugify from "slugify";
 import { toast } from "sonner";
 import Breadcrumb from "@/components/CommonComps/Breadcrumb";
 import MediaPicker from "@/components/Catalog/MediaPicker";
+import DeleteAlertModal from "@/components/Modals/DeleteAlertModal";
 import InputField from "@/components/CommonComps/InputField";
 import SelectField from "@/components/CommonComps/SelectField";
 import TextareaField from "@/components/CommonComps/TextareaField";
@@ -64,6 +65,8 @@ function ProductForm({ product, choices, canBrowse, canUpload }: {
     const router = useRouter();
     const [form, setForm] = useState<Omit<Product, "id">>(product ?? emptyProduct);
     const [activeSection, setActiveSection] = useState<ProductSection>("general");
+    const [variationToDelete, setVariationToDelete] = useState<{ key: string; label: string } | null>(null);
+    const [pendingGeneration, setPendingGeneration] = useState<{ variants: Variant[]; removed: number } | null>(null);
     const [save, { loading }] = useMutation(product ? UPDATE_PRODUCT : CREATE_PRODUCT);
     function change<T extends keyof Omit<Product, "id">>(key: T, value: Product[T]) {
         setForm((previous) => ({ ...previous, [key]: value }));
@@ -87,7 +90,14 @@ function ProductForm({ product, choices, canBrowse, canUpload }: {
         const selected = new Map(form.variants.map((variant) => [key(variant.optionValueIds), variant]));
         const combinations = groups.reduce<number[][]>((rows, group) =>
             rows.flatMap((row) => group.map((value) => [...row, value])), [[]]);
-        change("variants", combinations.map((values) => selected.get(key(values)) ?? emptyVariant(values)));
+        const variants = combinations.map((values) => selected.get(key(values)) ?? emptyVariant(values));
+        const retained = new Set(variants.map((variant) => key(variant.optionValueIds)));
+        const removed = form.variants.filter((variant) => !retained.has(key(variant.optionValueIds))).length;
+        if (removed) {
+            setPendingGeneration({ variants, removed });
+            return;
+        }
+        change("variants", variants);
         setActiveSection("variations");
     }
 
@@ -199,23 +209,30 @@ function ProductForm({ product, choices, canBrowse, canUpload }: {
                                     Select attribute values to generate variations.
                                     <Button type="button" variant="link" onClick={() => setActiveSection("attributes")}>Choose attributes</Button>
                                 </div>}
-                                {form.variants.map((variant, index) => <details key={key(variant.optionValueIds)} className="group rounded-lg border border-slate-200">
-                                    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-3 text-sm focus-visible:outline-2 focus-visible:outline-brand-blue [&::-webkit-details-marker]:hidden">
-                                        <ChevronDown aria-hidden="true" className="size-4 shrink-0 -rotate-90 group-open:rotate-0" />
-                                        <strong className="min-w-0 flex-1 break-words text-slate-800">{variant.optionValueIds.map((id) => labelById.get(id) ?? `Value #${id}`).join(" · ")}</strong>
-                                        <span className="text-slate-500">{variant.sku || "No SKU"}</span>
-                                        <span className={variant.isActive ? "text-emerald-800" : "text-slate-500"}>{variant.isActive ? "Active" : "Inactive"}</span>
-                                    </summary>
-                                    <div className="space-y-4 border-t p-4">
-                                        <div className="grid gap-4 sm:grid-cols-2">
-                                            {(["identifiers", "pricing", "shipping"] as const).map((section) =>
-                                                <VariantFields key={section} variant={variant} section={section} onChange={(fields) => changeVariant(index, fields)} />)}
-                                        </div>
-                                        <ProductGallery images={variant.images} onChange={(images) => changeVariant(index, { images })} canBrowse={canBrowse} canUpload={canUpload} />
-                                        <Button type="button" variant="destructive"
-                                            onClick={() => change("variants", form.variants.filter((_, i) => index !== i))}><Trash2 aria-hidden="true" />Remove Variation</Button>
-                                    </div>
-                                </details>)}
+                                {form.variants.map((variant, index) => {
+                                    const variantKey = key(variant.optionValueIds);
+                                    const label = variant.optionValueIds.map((id) => labelById.get(id) ?? `Value #${id}`).join(" · ");
+                                    return <div key={variantKey} className="relative">
+                                        <details className="group rounded-lg border border-slate-200">
+                                            <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 rounded-lg bg-slate-50 py-3 pl-3 pr-14 text-sm focus-visible:outline-2 focus-visible:outline-brand-blue [&::-webkit-details-marker]:hidden">
+                                                <ChevronDown aria-hidden="true" className="size-4 shrink-0 -rotate-90 group-open:rotate-0" />
+                                                <strong className="min-w-0 flex-1 break-words text-slate-800">{label}</strong>
+                                                <span className="text-slate-500">{variant.sku || "No SKU"}</span>
+                                                <span className={variant.isActive ? "text-emerald-800" : "text-slate-500"}>{variant.isActive ? "Active" : "Inactive"}</span>
+                                            </summary>
+                                            <div className="space-y-4 border-t p-4">
+                                                <div className="grid gap-4 sm:grid-cols-2">
+                                                    {(["identifiers", "pricing", "shipping"] as const).map((section) =>
+                                                        <VariantFields key={section} variant={variant} section={section} onChange={(fields) => changeVariant(index, fields)} />)}
+                                                </div>
+                                                <ProductGallery images={variant.images} onChange={(images) => changeVariant(index, { images })} canBrowse={canBrowse} canUpload={canUpload} />
+                                            </div>
+                                        </details>
+                                        <Button type="button" variant="destructive" size="icon-sm" className="absolute right-2 top-1.5"
+                                            aria-label={`Delete variation ${label}`} title={`Delete variation ${label}`} disabled={loading}
+                                            onClick={() => setVariationToDelete({ key: variantKey, label })}><Trash2 aria-hidden="true" /></Button>
+                                    </div>;
+                                })}
                             </div>}
                         </div>
                     </div>
@@ -271,6 +288,16 @@ function ProductForm({ product, choices, canBrowse, canUpload }: {
 
             </aside>
         </form>
+        {variationToDelete && <DeleteAlertModal isOpen name={`variation ${variationToDelete.label}`}
+            description="This variation will be removed when you save the product."
+            onClose={() => setVariationToDelete(null)}
+            onConfirm={() => setForm((previous) => ({
+                ...previous, variants: previous.variants.filter((variant) => key(variant.optionValueIds) !== variationToDelete.key),
+            }))} />}
+        {pendingGeneration && <DeleteAlertModal isOpen name="Regenerate variations?" action="Continue"
+            description={`The new selection removes ${pendingGeneration.removed} existing ${pendingGeneration.removed === 1 ? "variation" : "variations"} from this form. The changes take effect when you save the product.`}
+            onClose={() => setPendingGeneration(null)}
+            onConfirm={() => { change("variants", pendingGeneration.variants); setActiveSection("variations"); }} />}
     </section>;
 }
 

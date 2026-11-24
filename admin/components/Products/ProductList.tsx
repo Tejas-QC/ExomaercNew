@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from "@apollo/client/react";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
@@ -105,8 +106,9 @@ export default function ProductList() {
                 : <span className="font-semibold">{original.name}</span>}
             <div className="flex flex-wrap items-center gap-2 text-xs">
                 {edit && <Link href={`/products/${original.id}`} className="text-brand-blue-dark hover:underline">Edit</Link>}
-                {deletable && <button type="button" className="text-red-700 hover:underline disabled:opacity-50"
-                    aria-label={`Delete ${original.name}`} disabled={bulkDisabled} onClick={() => setTarget(original)}>Delete</button>}
+                {deletable && <Button type="button" variant="destructive" size="icon-xs"
+                    aria-label={`Delete ${original.name}`} title={`Delete ${original.name}`}
+                    disabled={bulkDisabled} onClick={() => setTarget(original)}><Trash2 aria-hidden="true" /></Button>}
                 <span className="text-slate-500">{original.type === "SIMPLE" ? "Simple" : `${original.variantCount} variations`}</span>
             </div>
         </div> },
@@ -170,11 +172,13 @@ export default function ProductList() {
                     {changingStatuses ? "Updating…" : "Apply status"}
                 </Button>
             </>}
-            {deletable && <Button variant="destructive" size="sm" disabled={bulkDisabled}
+            {deletable && <Button type="button" variant="destructive" size="icon-sm" disabled={bulkDisabled}
+                aria-label="Delete selected products" title="Delete selected products"
                 onClick={() => setDeleteSelection(selectedIds)}>
-                {deletingSelected ? "Deleting…" : "Delete selected"}
+                <Trash2 aria-hidden="true" />
             </Button>}
-            <Button variant="ghost" size="sm" disabled={bulkDisabled} onClick={() => setSelected([])}>Clear selection</Button>
+            <Button type="button" variant="outline" size="icon-sm" aria-label="Clear selection" title="Clear selection"
+                disabled={bulkDisabled} onClick={() => setSelected([])}><X aria-hidden="true" /></Button>
         </div>}
         <DataTable data={rows} columns={columns} isLoading={result.loading && !result.previousData}
             isError={result.error || choices.error} noResultsText="No products found." SearchOption onSearchChange={search}

@@ -183,7 +183,7 @@ export default function MediaPicker({ label, value, onChange, canBrowse, canUplo
     canUpload?: boolean;
 }) {
     return <div className="space-y-2">
-        {value && <div className="p-1.5"><MediaThumbnail image={value} onRemove={() => onChange(null)} /></div>}
+        {value && <div className="p-1.5"><MediaThumbnail image={value} confirmRemoval onRemove={() => onChange(null)} /></div>}
         <MediaBrowser label={value ? "Replace image" : label} canBrowse={canBrowse} canUpload={canUpload}
             onSelect={([image]) => onChange(image)} />
     </div>;

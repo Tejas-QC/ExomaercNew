@@ -27,7 +27,7 @@ export default function ProductGallery({ images, onChange, canBrowse, canUpload 
         </div>}
         {images.length > 0 && <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
             {images.map((image, index) => <li key={image.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 p-2">
-                <MediaThumbnail image={image} removeLabel={`Remove image ${index + 1}`}
+                <MediaThumbnail image={image} confirmRemoval removeLabel={`Remove image ${index + 1}`}
                     onRemove={() => onChange(images.filter((item) => item.id !== image.id))} />
                 <div className="min-w-0 flex-1 space-y-1">
                     <p className="text-xs font-medium text-slate-700">{featuredFirst && index === 0 ? "Main image" : `Image ${index + 1}`}</p>

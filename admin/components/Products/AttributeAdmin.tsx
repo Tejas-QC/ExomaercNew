@@ -95,6 +95,7 @@ function AttributeForm({ attribute }: { attribute?: Attribute }) {
     const [slug, setSlug] = useState(attribute?.slug ?? "");
     const [sortOrder, setSortOrder] = useState(attribute?.sortOrder ?? 0);
     const [values, setValues] = useState(() => (attribute?.values ?? []).map((value, index) => ({ ...value, rowKey: index })));
+    const [valueToRemove, setValueToRemove] = useState<(typeof values)[number] | null>(null);
     const nextRowKey = useRef(values.length);
     const heading = attribute ? "Edit Attribute" : "Add Attribute";
 
@@ -142,7 +143,7 @@ function AttributeForm({ attribute }: { attribute?: Attribute }) {
                             <InputField label="Sort Order" type="number" min={0} value={value.sortOrder}
                                 onChange={(event) => update({ sortOrder: Number(event.target.value) })} />
                             <Button type="button" variant="destructive" size="icon" aria-label={`Remove ${value.label || "this value"}`}
-                                onClick={() => setValues((previous) => previous.filter((item) => item.rowKey !== value.rowKey))}>
+                                onClick={() => setValueToRemove(value)}>
                                 <Trash2 aria-hidden="true" />
                             </Button>
                         </li>;
@@ -150,5 +151,9 @@ function AttributeForm({ attribute }: { attribute?: Attribute }) {
                 </ol>
             </CatalogPanel>
         </form>
+        {valueToRemove && <DeleteAlertModal isOpen name={valueToRemove.label || "attribute value"} action="Remove"
+            description="This value will be removed when you save the attribute."
+            onClose={() => setValueToRemove(null)}
+            onConfirm={() => setValues((previous) => previous.filter((item) => item.rowKey !== valueToRemove.rowKey))} />}
     </section>;
 }
