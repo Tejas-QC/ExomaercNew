@@ -27,6 +27,8 @@ export const PERMISSIONS = {
     CATEGORY: { VIEW: "list-categories", ADD: "add-categories", EDIT: "edit-categories", DELETE: "delete-categories" },
     BRAND: { VIEW: "list-brands", ADD: "add-brands", EDIT: "edit-brands", DELETE: "delete-brands" },
     PRODUCT: { VIEW: "list-products", ADD: "add-products", EDIT: "edit-products", DELETE: "delete-products", IMPORT: "import-products", EXPORT: "export-products" },
+    INVENTORY: { VIEW: "list-inventory", ADJUST: "adjust-inventory", TRANSFER: "transfer-inventory",
+        HISTORY: "list-stock-history", LOCATIONS: "manage-stock-locations" },
     ATTRIBUTE: { VIEW: "list-attributes", ADD: "add-attributes", EDIT: "edit-attributes", DELETE: "delete-attributes" },
 
     GENERAL_SETTINGS: {
@@ -162,6 +164,7 @@ export type Permission =
     | (typeof PERMISSIONS.CATEGORY)[keyof typeof PERMISSIONS.CATEGORY]
     | (typeof PERMISSIONS.BRAND)[keyof typeof PERMISSIONS.BRAND]
     | (typeof PERMISSIONS.PRODUCT)[keyof typeof PERMISSIONS.PRODUCT]
+    | (typeof PERMISSIONS.INVENTORY)[keyof typeof PERMISSIONS.INVENTORY]
     | (typeof PERMISSIONS.ATTRIBUTE)[keyof typeof PERMISSIONS.ATTRIBUTE]
     | (typeof PERMISSIONS.GENERAL_SETTINGS)[keyof typeof PERMISSIONS.GENERAL_SETTINGS]
     | (typeof PERMISSIONS.AGE_GROUP)[keyof typeof PERMISSIONS.AGE_GROUP]

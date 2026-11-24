@@ -1,9 +1,10 @@
 import { assertInputObjectType, type GraphQLResolveInfo } from "graphql";
 import { exportProductsCsv, importProductsCsv } from "../../services/productCsvService.js";
 import { checkPermission } from "../../middleware/permissionMiddleware.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import type { Prisma, VariantStockPolicy } from "../../generated/prisma/client.js";
 import prisma from "../../lib/prisma.js";
 import { deleteAttribute, listAttributes, saveAttribute, type AttributeInput } from "../../services/attributeService.js";
+import { sellableStockQuantity } from "../../services/inventoryService.js";
 import { catalogService } from "../../services/catalogService.js";
 import { deleteProduct, deleteProducts, getProduct, listProducts, listTaxClasses, publicProduct, saveProduct,
     updateProductStatuses, type ProductInput, type ProductStatus } from "../../services/productService.js";
@@ -47,6 +48,9 @@ export default {
         PublicProduct: imageResolvers,
         PublicProductVariant: {
             ...variantResolvers,
+            availableQuantity: (variant: { isActive: boolean; stockPolicy: VariantStockPolicy;
+                inventoryBalances: { onHandQuantity: number; reservedQuantity: number }[] }) =>
+                sellableStockQuantity(variant, variant.inventoryBalances),
             options: (row: { options: { value: { label: string; attribute: { name: string } } }[] }) =>
                 row.options.map(({ value }) => ({ attribute: value.attribute.name, value: value.label })),
         },
