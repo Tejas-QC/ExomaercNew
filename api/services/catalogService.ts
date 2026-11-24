@@ -142,6 +142,22 @@ export const catalogService = {
         return prisma.brand.findUnique({ where: { id }, include: { logo: true } });
     },
 
+    async removeCategory(id: number) {
+        try {
+            await prisma.category.delete({ where: { id } });
+        } catch (error) {
+            if (errorCode(error) === "P2025") return true;
+            if (errorCode(error) === "P2003") {
+                const child = await prisma.category.findFirst({ where: { parentId: id }, select: { id: true } });
+                invalidCatalogInput(child
+                    ? "Move or delete the subcategories before deleting this category."
+                    : "This category is in use and cannot be deleted.");
+            }
+            throw error;
+        }
+        return true;
+    },
+
     async listBrands(search: string, first: number, after: number | null, publicOnly = false) {
         const size = catalogPageSize(first);
         const query = search.trim();
@@ -161,5 +177,16 @@ export const catalogService = {
         return saveCatalog(() => id === null
             ? prisma.brand.create({ data, include: { logo: true } })
             : prisma.brand.update({ where: { id }, data, include: { logo: true } }));
+    },
+
+    async removeBrand(id: number) {
+        try {
+            await prisma.brand.delete({ where: { id } });
+        } catch (error) {
+            if (errorCode(error) === "P2025") return true;
+            if (errorCode(error) === "P2003") invalidCatalogInput("This brand is in use and cannot be deleted.");
+            throw error;
+        }
+        return true;
     },
 };

@@ -99,5 +99,7 @@ export const GET_BRAND = gql`
 `;
 export const CREATE_CATEGORY = gql`mutation CreateCategory($input: CategoryInput!) { createCategory(input: $input) { id } }`;
 export const UPDATE_CATEGORY = gql`mutation UpdateCategory($id: Int!, $input: CategoryInput!) { updateCategory(id: $id, input: $input) { id } }`;
+export const DELETE_CATEGORY = gql`mutation DeleteCategory($id: Int!) { deleteCategory(id: $id) }`;
 export const CREATE_BRAND = gql`mutation CreateBrand($input: BrandInput!) { createBrand(input: $input) { id } }`;
 export const UPDATE_BRAND = gql`mutation UpdateBrand($id: Int!, $input: BrandInput!) { updateBrand(id: $id, input: $input) { id } }`;
+export const DELETE_BRAND = gql`mutation DeleteBrand($id: Int!) { deleteBrand(id: $id) }`;

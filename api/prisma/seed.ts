@@ -23,7 +23,7 @@ async function main() {
         "List Admins", "Add Admins", "Edit Admins", "Delete Admins", "Login as Another Admin",
         "List Customers", "Add Customers", "Edit Customers", "Delete Customers",
         "List Media", "Add Media", "Edit Media", "Delete Media",
-        "List Brands", "Add Brands", "Edit Brands",
+        "List Brands", "Add Brands", "Edit Brands", "Delete Brands",
         "List General Settings", "Edit General Settings",
         "List Products", "Add Products", "Edit Products", "Delete Products",
         "List Categories", "Add Categories", "Edit Categories", "Delete Categories",

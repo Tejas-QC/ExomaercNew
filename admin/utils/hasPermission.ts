@@ -24,8 +24,8 @@ export const PERMISSIONS = {
     },
 
     MEDIA: { VIEW: "list-media", ADD: "add-media", EDIT: "edit-media", DELETE: "delete-media" },
-    CATEGORY: { VIEW: "list-categories", ADD: "add-categories", EDIT: "edit-categories" },
-    BRAND: { VIEW: "list-brands", ADD: "add-brands", EDIT: "edit-brands" },
+    CATEGORY: { VIEW: "list-categories", ADD: "add-categories", EDIT: "edit-categories", DELETE: "delete-categories" },
+    BRAND: { VIEW: "list-brands", ADD: "add-brands", EDIT: "edit-brands", DELETE: "delete-brands" },
 
     GENERAL_SETTINGS: {
         VIEW: "list-general-settings",

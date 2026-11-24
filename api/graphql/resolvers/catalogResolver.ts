@@ -55,11 +55,17 @@ const catalogResolver = {
         updateCategory: checkPermission("edit-categories")(
             (_: unknown, { id, input }: { id: number; input: CategoryInput }) => catalogService.saveCategory(id, input),
         ),
+        deleteCategory: checkPermission("delete-categories")(
+            (_: unknown, { id }: { id: number }) => catalogService.removeCategory(id),
+        ),
         createBrand: checkPermission("add-brands")(
             (_: unknown, { input }: { input: BrandInput }) => catalogService.saveBrand(null, input),
         ),
         updateBrand: checkPermission("edit-brands")(
             (_: unknown, { id, input }: { id: number; input: BrandInput }) => catalogService.saveBrand(id, input),
+        ),
+        deleteBrand: checkPermission("delete-brands")(
+            (_: unknown, { id }: { id: number }) => catalogService.removeBrand(id),
         ),
     },
 };

@@ -110,8 +110,10 @@ const catalogSchema = `#graphql
         deleteMediaAsset(id: Int!): Boolean!
         createCategory(input: CategoryInput!): Category!
         updateCategory(id: Int!, input: CategoryInput!): Category!
+        deleteCategory(id: Int!): Boolean!
         createBrand(input: BrandInput!): Brand!
         updateBrand(id: Int!, input: BrandInput!): Brand!
+        deleteBrand(id: Int!): Boolean!
     }
 `;
 
