@@ -169,9 +169,13 @@ export async function saveProduct(id: number | null, input: ProductInput) {
     const categories = ids(input.categoryIds, "Categories", 100).map((categoryId) => ({ categoryId }));
     return productWrite(() => prisma.$transaction(async (tx) => {
         const existing = id === null ? null : await tx.product.findUnique({
-            where: { id }, select: { publishedAt: true, variants: { select: { id: true, optionSignature: true, _count: { select: { inventoryBalances: true } } } } },
+            where: { id }, select: { publishedAt: true, taxClassId: true, variants: { select: { id: true, optionSignature: true, _count: { select: { inventoryBalances: true } } } } },
         });
         if (id !== null && !existing) invalidCatalogInput("This product no longer exists.");
+        if (base.taxClassId !== null && base.taxClassId !== existing?.taxClassId &&
+            !await tx.taxClass.findFirst({ where: { id: base.taxClassId, isActive: true }, select: { id: true } })) {
+            invalidCatalogInput("Choose an active tax class.");
+        }
         const values = await tx.attributeValue.findMany({ where: { id: { in: options } }, select: { id: true, attributeId: true } });
         if (values.length !== options.length) invalidCatalogInput("One or more attribute values no longer exist.");
         const attributeIds = new Set(values.map((value) => value.attributeId));

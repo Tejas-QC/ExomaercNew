@@ -8,6 +8,8 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import AdminListHeader from "@/components/CommonComps/AdminListHeader";
 import { Button } from "@/components/ui/button";
+import { PRICING_CURRENCIES } from "@/graphql/pricing/pricingOperations";
+import { formatMoney } from "@/utils/formatMoney";
 import DataTable from "@/components/CommonComps/DataTable";
 import SelectField from "@/components/CommonComps/SelectField";
 import DeleteAlertModal from "@/components/Modals/DeleteAlertModal";
@@ -33,6 +35,8 @@ export default function ProductList() {
     const permission = PERMISSIONS.PRODUCT;
     const { user, isLoading } = usePermissionGuard(permission.VIEW);
     const allowed = !isLoading && hasPermission(user, permission.VIEW);
+    const [currency, setCurrency] = useState("USD");
+    const currencies = useQuery<{ pricingCurrencies: { code: string }[] }>(PRICING_CURRENCIES, { skip: !allowed, fetchPolicy: "no-cache" });
     const [filters, setFilters] = useState({ search: "", status: null as string | null });
     const [target, setTarget] = useState<ProductRow | null>(null);
     const [selected, setSelected] = useState<number[]>([]);
@@ -46,7 +50,7 @@ export default function ProductList() {
     }, [resetPagination]);
     const result = useQuery<{ catalogProducts: CursorPage<ProductRow> }>(GET_PRODUCTS, {
         skip: !allowed, fetchPolicy: "no-cache",
-        variables: { ...filters, first: pagination.pageSize, after: cursors[pagination.pageIndex] ?? null },
+        variables: { ...filters, currency, first: pagination.pageSize, after: cursors[pagination.pageIndex] ?? null },
     });
     const [remove, { loading }] = useMutation(DELETE_PRODUCT);
     const [changeStatuses, { loading: changingStatuses }] = useMutation<{ updateProductStatuses: number }>(UPDATE_PRODUCT_STATUSES);
@@ -122,7 +126,8 @@ export default function ProductList() {
             </details>;
         } },
         { id: "price", header: "Price", cell: ({ row: { original } }) => !original.minPrice ? "—"
-            : original.minPrice === original.maxPrice ? original.minPrice : `${original.minPrice} – ${original.maxPrice}` },
+            : original.minPrice === original.maxPrice || !original.maxPrice ? formatMoney(original.minPrice, original.currency)
+                : `${formatMoney(original.minPrice, original.currency)} – ${formatMoney(original.maxPrice, original.currency)}` },
         { id: "stockStatus", header: "Stock Status", cell: ({ row }) => {
             const { label, color } = stockStatusStyles[row.original.stockStatus];
             return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${color}`}>{label}</span>;
@@ -187,7 +192,9 @@ export default function ProductList() {
         </div>}
         <DataTable data={rows} columns={columns} isLoading={result.loading && !result.previousData}
             isError={result.error} noResultsText="No products found." SearchOption onSearchChange={search}
-            searchPlaceholder="Search products…" compact getRowClassName={(row) =>
+            searchPlaceholder="Search products…" toolbar={<SelectField label="Display currency" hideLabel value={currency} isClearable={false}
+                options={(currencies.data?.pricingCurrencies ?? [{ code: "USD" }]).map(({ code }) => ({ value: code, name: code }))}
+                onChange={(value) => { if (typeof value === "string") setCurrency(value); }} />} compact getRowClassName={(row) =>
                 (page?.data.indexOf(row) ?? 0) % 2 === 0 ? "bg-slate-50/70" : ""}
             pagination={pagination} hasNextPage={page?.pageInfo.hasNextPage}
             onPaginationChange={(next) => { setSelected([]); handlePaginationChange(next, page?.pageInfo); }} />

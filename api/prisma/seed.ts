@@ -1,8 +1,10 @@
 import "dotenv/config";
 import bcrypt from "bcrypt";
 import prisma from "../lib/prisma.js";
+import { seedGeography } from "./geographySeed.js";
 
 async function main() {
+
     const role = await prisma.role.upsert({
         where: {
             slug: "super-admin",
@@ -28,6 +30,7 @@ async function main() {
         "List Products", "Add Products", "Edit Products", "Delete Products", "Import Products", "Export Products",
         "List Categories", "Add Categories", "Edit Categories", "Delete Categories",
         "List Inventory", "Adjust Inventory", "Transfer Inventory", "List Stock History", "Manage Stock Locations",
+        "List Taxes", "Edit Taxes", "List Shipping", "Edit Shipping", "List Coupons", "Edit Coupons", "Preview Pricing",
         "List Attributes", "Add Attributes", "Edit Attributes", "Delete Attributes",
     ];
 
@@ -99,10 +102,13 @@ async function main() {
         },
     });
 
+    await seedGeography();
+
     console.log("✅ Super Admin role ensured.");
     console.log("✅ Permissions ensured.");
     console.log("✅ Super Admin user ensured.");
     console.log("✅ Admin role assignment ensured.");
+    console.log("✅ Country ensured.");
 }
 
 main()

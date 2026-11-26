@@ -127,6 +127,9 @@ model Customer {
   addresses    CustomerAddress[]
   sessionVersion Int         @default(0) @map("session_version")
 
+  couponRedemptions CouponRedemption[]
+  eligibleCoupons CouponCustomer[]
+
   @@map("customers")
 }
 
@@ -237,6 +240,8 @@ model Category {
 
   products ProductCategory[]
 
+  couponCategories CouponCategory[]
+
   @@index([parentId, sortOrder, id])
   @@index([imageMediaId])
   @@map("categories")
@@ -295,6 +300,8 @@ model Product {
   variants         ProductVariant[]
   images           ProductImage[]
 
+  couponProducts CouponProduct[]
+
   @@index([status, id])
   @@index([brandId])
   @@index([taxClassId])
@@ -326,6 +333,7 @@ model ProductVariant {
   product         Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
   stockPolicy VariantStockPolicy @default(IN_STOCK) @map("stock_policy")
   inventoryBalances InventoryBalance[]
+  eligibleCoupons CouponVariant[]
   options         VariantAttributeValue[]
   images          ProductVariantImage[]
 
@@ -433,6 +441,9 @@ model TaxClass {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   products    Product[]
 
+  rates TaxRate[]
+  shippingMethods ShippingMethod[]
+
   @@map("tax_classes")
 }
 
@@ -464,6 +475,8 @@ model StockLocation {
   createdAt   DateTime           @default(now()) @map("created_at")
   updatedAt   DateTime           @updatedAt @map("updated_at")
   balances    InventoryBalance[]
+
+  pickupMethods ShippingMethod[]
 
   @@map("stock_locations")
 }
@@ -540,4 +553,211 @@ model StockReservationItem {
   @@unique([stockReservationId, inventoryBalanceId])
   @@index([inventoryBalanceId])
   @@map("stock_reservation_items")
+}
+
+model PricingSettings {
+  id Int @id
+  currency String @default("USD") @db.Char(3)
+  pricesIncludeTax Boolean @default(false) @map("prices_include_tax")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("pricing_settings")
+}
+
+model TaxRate {
+  id Int @id @default(autoincrement())
+  taxClassId Int @map("tax_class_id")
+  name String @db.VarChar(120)
+  country String @db.Char(2)
+  region String @default("") @db.VarChar(80)
+  postcodePrefix String @default("") @map("postcode_prefix") @db.VarChar(24)
+  percentage Decimal @db.Decimal(7, 4)
+  priority Int @default(0)
+  isActive Boolean @default(true) @map("is_active")
+  taxClass TaxClass @relation(fields: [taxClassId], references: [id], onDelete: Restrict)
+
+  @@index([taxClassId, country, isActive])
+  @@map("tax_rates")
+}
+
+enum ShippingMethodType {
+  FLAT
+  FREE
+  WEIGHT
+  PICKUP
+}
+
+model ShippingZone {
+  id Int @id @default(autoincrement())
+  name String @unique @db.VarChar(120)
+  priority Int @default(0)
+  isActive Boolean @default(true) @map("is_active")
+  regions ShippingZoneRegion[]
+  methods ShippingMethod[]
+
+  @@map("shipping_zones")
+}
+
+model ShippingZoneRegion {
+  id Int @id @default(autoincrement())
+  shippingZoneId Int @map("shipping_zone_id")
+  country String @db.Char(2)
+  region String @default("") @db.VarChar(80)
+  postcodePrefix String @default("") @map("postcode_prefix") @db.VarChar(24)
+  zone ShippingZone @relation(fields: [shippingZoneId], references: [id], onDelete: Cascade)
+
+  @@unique([shippingZoneId, country, region, postcodePrefix])
+  @@index([country])
+  @@map("shipping_zone_regions")
+}
+
+model ShippingMethod {
+  id Int @id @default(autoincrement())
+  shippingZoneId Int @map("shipping_zone_id")
+  name String @db.VarChar(120)
+  type ShippingMethodType
+  fee Decimal @default(0) @db.Decimal(12, 2)
+  minimumSpend Decimal? @map("minimum_spend") @db.Decimal(12, 2)
+  taxClassId Int? @map("tax_class_id")
+  pickupStockLocationId Int? @map("pickup_stock_location_id")
+  pickupCountry String? @map("pickup_country") @db.Char(2)
+  pickupRegion String? @map("pickup_region") @db.VarChar(80)
+  pickupPostcode String? @map("pickup_postcode") @db.VarChar(24)
+  sortOrder Int @default(0) @map("sort_order")
+  isActive Boolean @default(true) @map("is_active")
+  shippingZone ShippingZone @relation(fields: [shippingZoneId], references: [id], onDelete: Restrict)
+  taxClass TaxClass? @relation(fields: [taxClassId], references: [id], onDelete: Restrict)
+  pickupLocation StockLocation? @relation(fields: [pickupStockLocationId], references: [id], onDelete: Restrict)
+  tiers ShippingWeightTier[]
+
+  @@index([shippingZoneId, isActive, sortOrder])
+  @@index([taxClassId])
+  @@index([pickupStockLocationId])
+  @@map("shipping_methods")
+}
+
+model ShippingWeightTier {
+  id Int @id @default(autoincrement())
+  shippingMethodId Int @map("shipping_method_id")
+  minWeightG Int @map("min_weight_g")
+  maxWeightG Int? @map("max_weight_g")
+  fee Decimal @db.Decimal(12, 2)
+  method ShippingMethod @relation(fields: [shippingMethodId], references: [id], onDelete: Cascade)
+
+  @@unique([shippingMethodId, minWeightG])
+  @@map("shipping_weight_tiers")
+}
+
+enum CouponType {
+  PERCENTAGE
+  FIXED
+  FREE_SHIPPING
+}
+
+model Coupon {
+  id Int @id @default(autoincrement())
+  code String @unique @db.VarChar(40)
+  type CouponType
+  value Decimal @default(0) @db.Decimal(12, 2)
+  minimumSpend Decimal? @map("minimum_spend") @db.Decimal(12, 2)
+  startsAt DateTime? @map("starts_at")
+  endsAt DateTime? @map("ends_at")
+  usageLimit Int? @map("usage_limit")
+  perCustomerLimit Int? @map("per_customer_limit")
+  canCombine Boolean @default(false) @map("can_combine")
+  isActive Boolean @default(true) @map("is_active")
+  products CouponProduct[]
+  categories CouponCategory[]
+  variants CouponVariant[]
+  customers CouponCustomer[]
+  redemptions CouponRedemption[]
+
+  @@map("coupons")
+}
+
+model CouponProduct {
+  couponId Int @map("coupon_id")
+  productId Int @map("product_id")
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@id([couponId, productId])
+  @@index([productId])
+  @@map("coupon_products")
+}
+
+model CouponCategory {
+  couponId Int @map("coupon_id")
+  categoryId Int @map("category_id")
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([couponId, categoryId])
+  @@index([categoryId])
+  @@map("coupon_categories")
+}
+
+model CouponRedemption {
+  id Int @id @default(autoincrement())
+  couponId Int @map("coupon_id")
+  customerId Int? @map("customer_id")
+  reference String @db.VarChar(191)
+  createdAt DateTime @default(now()) @map("created_at")
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@unique([couponId, reference])
+  @@index([couponId, customerId])
+  @@map("coupon_redemptions")
+}
+
+model GeographyCountry {
+  code String @id @db.Char(2)
+  name String @db.VarChar(160)
+  regions GeographyRegion[]
+
+  @@map("geography_countries")
+}
+
+model GeographyRegion {
+  countryCode String @map("country_code") @db.Char(2)
+  code String @db.VarChar(80)
+  name String @db.VarChar(200)
+  country GeographyCountry @relation(fields: [countryCode], references: [code], onDelete: Cascade)
+
+  @@id([countryCode, code])
+  @@map("geography_regions")
+}
+
+model PricingCurrency {
+  id Int @id @default(autoincrement())
+  code String @unique @db.Char(3)
+  rate Decimal @db.Decimal(20, 8)
+  isActive Boolean @default(true) @map("is_active")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("pricing_currencies")
+}
+
+
+model CouponVariant {
+  couponId Int @map("coupon_id")
+  variantId Int @map("variant_id")
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@id([couponId, variantId])
+  @@index([variantId])
+  @@map("coupon_variants")
+}
+
+model CouponCustomer {
+  couponId Int @map("coupon_id")
+  customerId Int @map("customer_id")
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@id([couponId, customerId])
+  @@index([customerId])
+  @@map("coupon_customers")
 }

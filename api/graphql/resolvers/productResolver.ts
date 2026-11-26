@@ -1,7 +1,9 @@
+import { getPricingSettings } from "../../services/pricingRulesService.js";
+import { resolvePricingCurrency } from "../../services/pricingCurrencyService.js";
 import { assertInputObjectType, type GraphQLResolveInfo } from "graphql";
 import { exportProductsCsv, importProductsCsv } from "../../services/productCsvService.js";
 import { checkPermission } from "../../middleware/permissionMiddleware.js";
-import type { Prisma, VariantStockPolicy } from "../../generated/prisma/client.js";
+import { Prisma, type VariantStockPolicy } from "../../generated/prisma/client.js";
 import prisma from "../../lib/prisma.js";
 import { deleteAttribute, listAttributes, saveAttribute, type AttributeInput } from "../../services/attributeService.js";
 import { sellableStockQuantity } from "../../services/inventoryService.js";
@@ -28,8 +30,8 @@ export default {
             variantCount: (row: { variants: unknown[] }) => row.variants.length,
             sku: (row: { variants: { sku: string }[] }) => row.variants.length === 1 ? row.variants[0].sku : null,
             variantSkus: (row: { variants: { sku: string }[] }) => row.variants.map(({ sku }) => sku),
-            minPrice: (row: { variants: { price: Prisma.Decimal }[] }) => priceBoundary(row.variants, "min"),
-            maxPrice: (row: { variants: { price: Prisma.Decimal }[] }) => priceBoundary(row.variants, "max"),
+            minPrice: (row: { displayMin: string | null }) => row.displayMin,
+            maxPrice: (row: { displayMax: string | null }) => row.displayMax,
             categories: (row: { categories: { category: unknown }[] }) => row.categories.map(({ category }) => category),
             updatedAt: (row: { updatedAt: Date }) => row.updatedAt.toISOString(),
         },
@@ -48,6 +50,7 @@ export default {
         PublicProduct: imageResolvers,
         PublicProductVariant: {
             ...variantResolvers,
+            price: ({ displayPrice }: { displayPrice: string }) => displayPrice,
             availableQuantity: (variant: { isActive: boolean; stockPolicy: VariantStockPolicy;
                 inventoryBalances: { onHandQuantity: number; reservedQuantity: number }[] }) =>
                 sellableStockQuantity(variant, variant.inventoryBalances),
@@ -63,9 +66,24 @@ export default {
         taxClasses: checkPermission(...productPermissions)(() => listTaxClasses()),
         catalogProductBrands: checkPermission(...productPermissions)(() => prisma.brand.findMany({ orderBy: { name: "asc" }, include: { logo: true } })),
         catalogProductCategories: checkPermission(...productPermissions)(() => catalogService.listCategories()),
-        catalogProducts: checkPermission("list-products")((_: unknown, args: Parameters<typeof listProducts>[0]) => listProducts(args)),
+        catalogProducts: checkPermission("list-products")(async (_: unknown, args: Parameters<typeof listProducts>[0] & { currency?: string | null }) => {
+            const [page, settings] = await Promise.all([listProducts(args), getPricingSettings()]);
+            const pricing = await resolvePricingCurrency(settings.currency, args.currency);
+            const display = (amount: string | null) => amount === null ? null : pricing.format(pricing.convert(new Prisma.Decimal(amount)));
+            return { ...page, data: page.data.map((row) => ({ ...row, currency: pricing.currency,
+                displayMin: display(priceBoundary(row.variants, "min")), displayMax: display(priceBoundary(row.variants, "max")),
+            })) };
+        }),
         catalogProduct: checkPermission("edit-products")((_: unknown, { id }: { id: number }) => getProduct(id)),
-        publicProduct: (_: unknown, { slug }: { slug: string }) => publicProduct(slug),
+        publicProduct: async (_: unknown, { slug, currency }: { slug: string; currency?: string | null }) => {
+            const product = await publicProduct(slug);
+            if (!product) return null;
+            const settings = await getPricingSettings();
+            const pricing = await resolvePricingCurrency(settings.currency, currency);
+            return { ...product, currency: pricing.currency,
+                variants: product.variants.map((variant) => ({ ...variant, displayPrice: pricing.format(pricing.convert(variant.price)) })),
+            };
+        },
     },
     Mutation: {
         importProductCsv: checkPermission("import-products")(

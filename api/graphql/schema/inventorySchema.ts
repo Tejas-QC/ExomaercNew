@@ -56,7 +56,7 @@ export default `#graphql
     extend type Query {
         variantStock(variantId: Int!): VariantStock!
         stockLocations: [StockLocation!]!
-        inventoryStock(locationId: Int!, search: String! = "", level: StockLevel, first: Int! = 10, after: Int): StockPage!
+        inventoryStock(locationId: Int!, variantId: Int, search: String! = "", level: StockLevel, first: Int! = 10, after: Int): StockPage!
         inventoryHistory(locationId: Int, search: String! = "", type: InventoryMovementType, from: String, to: String, first: Int! = 10, after: Int): StockHistoryPage!
     }
     extend type Mutation {

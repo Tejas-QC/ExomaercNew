@@ -209,7 +209,7 @@ type InventoryRow = {
     onHandQuantity: number; reservedQuantity: number; availableQuantity: number; sellableQuantity: number; lowStockThreshold: number | null;
 };
 
-export async function listStock(input: { locationId: number; search: string; level?: "IN_STOCK" | "LOW" | "OUT" | null; first: number; after?: number | null }) {
+export async function listStock(input: { locationId: number; variantId?: number | null; search: string; level?: "IN_STOCK" | "LOW" | "OUT" | null; first: number; after?: number | null }) {
     const first = catalogPageSize(input.first);
     const search = input.search.trim();
     const available = Prisma.sql`COALESCE(b.on_hand_quantity - b.reserved_quantity, 0)`;
@@ -228,6 +228,7 @@ export async function listStock(input: { locationId: number; search: string; lev
         JOIN stock_locations l ON l.id = ${input.locationId}
         LEFT JOIN inventory_balances b ON b.product_variant_id = v.id AND b.stock_location_id = l.id
         WHERE (${input.after ?? null} IS NULL OR v.id < ${input.after ?? null})
+            ${input.variantId == null ? Prisma.empty : Prisma.sql`AND v.id = ${input.variantId}`}
             AND (${search} = '' OR LOCATE(${search}, p.name) > 0 OR LOCATE(${search}, v.sku) > 0 OR LOCATE(${search}, v.barcode) > 0)
             ${input.level ? levels[input.level] : Prisma.empty}
         ORDER BY v.id DESC LIMIT ${first + 1}`;
