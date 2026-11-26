@@ -1,8 +1,10 @@
 import "dotenv/config";
 import bcrypt from "bcrypt";
 import prisma from "../lib/prisma.js";
+import { seedGeography } from "./geographySeed.js";
 
 async function main() {
+    await seedGeography();
     const role = await prisma.role.upsert({
         where: {
             slug: "super-admin",

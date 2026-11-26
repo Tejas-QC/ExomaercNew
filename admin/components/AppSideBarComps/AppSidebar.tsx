@@ -29,6 +29,7 @@ import {
     TicketPercent,
     Truck,
     Calculator,
+    Coins,
 } from "lucide-react";
 
 import Image from "next/image";
@@ -173,6 +174,12 @@ export default function AppSidebar() {
                             url: "/pricing-preview",
                             icon: Calculator,
                             permission: PERMISSIONS.PRICING_PREVIEW,
+                        },
+                        {
+                            title: "Currencies",
+                            url: "/currencies",
+                            icon: Coins,
+                            permission: PERMISSIONS.TAX.VIEW,
                         },
                         {
                             title: "General Settings",

@@ -1,3 +1,4 @@
+import { resolvePricingCurrency } from "./pricingCurrencyService.js";
 import { Prisma } from "../generated/prisma/client.js";
 import prisma from "../lib/prisma.js";
 import { invalidCatalogInput } from "./catalogService.js";
@@ -6,8 +7,8 @@ import { getPricingSettings, matchDestination, normalizeCouponCode, normalizeDes
 const zero = new Prisma.Decimal(0);
 const round = (amount: Prisma.Decimal) => amount.toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
 const sum = (values: Prisma.Decimal[]) => values.reduce((total, amount) => total.add(amount), zero);
-const money = (amount: Prisma.Decimal) => amount.toFixed(2);
 export type QuoteInput = {
+    currency?: string | null;
     lines: { variantId?: number | null; sku?: string | null; quantity: number }[];
     destination: Destination;
     couponCodes: string[];
@@ -121,28 +122,34 @@ export async function pricingQuote(input: QuoteInput, customerId?: number | null
         orderBy: [{ priority: "desc" }, { id: "asc" }],
     });
     const matchingRates = rates.filter((rate) => matchDestination(rate, taxDestination)).sort((a, b) => specificity(b) - specificity(a));
+    const { currency, round: roundCurrency, convert, format: money } = await resolvePricingCurrency(settings.currency, input.currency);
     const breakdown = new Map<number, { name: string; rate: string; amount: Prisma.Decimal }>();
     function priceWithTax(amount: Prisma.Decimal, taxClassId: number | null) {
         const rate = matchingRates.find((candidate) => candidate.taxClassId === taxClassId);
         if (!rate) return { net: amount, tax: zero, total: amount };
-        const tax = round(amount.mul(rate.percentage).div(settings.pricesIncludeTax ? rate.percentage.add(100) : 100));
+        const tax = roundCurrency(amount.mul(rate.percentage).div(settings.pricesIncludeTax ? rate.percentage.add(100) : 100));
         breakdown.set(rate.id, { name: rate.name, rate: rate.percentage.toString(), amount: (breakdown.get(rate.id)?.amount ?? zero).add(tax) });
         return settings.pricesIncludeTax ? { net: amount.sub(tax), tax, total: amount } : { net: amount, tax, total: amount.add(tax) };
     }
-    const calculated = lines.map(({ variant, quantity, amount, discount }) => ({
-        variant, quantity, amount, discount, ...priceWithTax(amount.sub(discount), variant.product.taxClassId),
-    }));
-    const shipping = priceWithTax(selected.fee.sub(selected.discount), selected.method.taxClassId);
+    const calculated = lines.map(({ variant, quantity, discount: baseDiscount }) => {
+        const unitPrice = convert(variant.price);
+        const amount = unitPrice.mul(quantity);
+        const discount = Prisma.Decimal.min(amount, convert(baseDiscount));
+        return { variant, quantity, unitPrice, amount, discount, ...priceWithTax(amount.sub(discount), variant.product.taxClassId) };
+    });
+    const shippingFee = convert(selected.fee);
+    const shippingDiscount = convert(selected.discount);
+    const shipping = priceWithTax(shippingFee.sub(shippingDiscount), selected.method.taxClassId);
     return {
-        currency: settings.currency, pricesIncludeTax: settings.pricesIncludeTax, subtotal: money(subtotal),
-        merchandiseDiscount: money(merchandiseDiscount), shippingFee: money(selected.fee),
-        shippingDiscount: money(selected.discount), tax: money(sum([...calculated.map(({ tax }) => tax), shipping.tax])),
+        currency, pricesIncludeTax: settings.pricesIncludeTax, subtotal: money(sum(calculated.map(({ amount }) => amount))),
+        merchandiseDiscount: money(sum(calculated.map(({ discount }) => discount))), shippingFee: money(shippingFee),
+        shippingDiscount: money(shippingDiscount), tax: money(sum([...calculated.map(({ tax }) => tax), shipping.tax])),
         grandTotal: money(sum([...calculated.map(({ total }) => total), shipping.total])),
         shippingMethodId: selected.method.id, couponCodes: codes,
         shippingOptions: options.map(({ method, fee, discount }) => ({ id: method.id, name: method.name, type: method.type,
-            fee: money(fee), discount: money(discount) })),
-        lines: calculated.map(({ variant, quantity, amount, discount, net, tax, total }) => ({
-            sku: variant.sku, name: variant.product.name, quantity, unitPrice: money(variant.price), subtotal: money(amount),
+            fee: money(convert(fee)), discount: money(convert(discount)) })),
+        lines: calculated.map(({ variant, quantity, unitPrice, amount, discount, net, tax, total }) => ({
+            sku: variant.sku, name: variant.product.name, quantity, unitPrice: money(unitPrice), subtotal: money(amount),
             discount: money(discount), net: money(net), tax: money(tax), total: money(total),
         })),
         taxBreakdown: [...breakdown.values()].map(({ name, rate, amount }) => ({ name, rate, amount: money(amount) })),

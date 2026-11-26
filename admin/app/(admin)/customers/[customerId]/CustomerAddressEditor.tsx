@@ -4,10 +4,10 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { getCountries } from "libphonenumber-js/min";
 import AdminListHeader from "@/components/CommonComps/AdminListHeader";
 import Breadcrumb from "@/components/CommonComps/Breadcrumb";
 import FormActions from "@/components/CommonComps/FormActions";
+import GeographySelect from "@/components/CommonComps/GeographySelect";
 import InputField from "@/components/CommonComps/InputField";
 import SelectField from "@/components/CommonComps/SelectField";
 import AddEditPageSkeleton from "@/components/Skeletons/AddEditPageSkeleton";
@@ -17,11 +17,6 @@ import { usePermissionGuard } from "@/hooks/usePermissionGuard";
 import { getGraphQLError } from "@/utils/graphqlError";
 import { hasPermission, PERMISSIONS } from "@/utils/hasPermission";
 import { phoneCodeOptions } from "@/utils/phoneCodeOptions";
-
-const regions = new Intl.DisplayNames(["en"], { type: "region" });
-const countryOptions = getCountries()
-    .map((country) => ({ value: country, label: regions.of(country) ?? country, searchText: country }))
-    .sort((a, b) => a.label.localeCompare(b.label));
 
 const addressFields = [
     { key: "addressName", label: "Address Name", required: true, placeholder: "Home or Office" },
@@ -68,7 +63,7 @@ function AddressForm({ customerId, address, back, onSave }: {
     customerId: number; address?: SavedAddress; back: string; onSave: () => void;
 }) {
     const initial = Object.fromEntries(addressFields.map(({ key }) => [key, address?.[key] ?? ""])) as Record<AddressKey, string>;
-    const { form, handleChange, errors, setErrors } = useFormHandler(initial);
+    const { form, handleChange, errors, setErrors, setFormData } = useFormHandler(initial);
     const [error, setError] = useState("");
     const [addAddress, { loading: adding }] = useMutation(ADD_CUSTOMER_ADDRESS);
     const [updateAddress, { loading: updating }] = useMutation(UPDATE_CUSTOMER_ADDRESS);
@@ -96,23 +91,18 @@ function AddressForm({ customerId, address, back, onSave }: {
     return (
         <form onSubmit={save} className="rounded-lg border bg-background p-5 shadow-sm">
             <div className="grid gap-5 md:grid-cols-2">
-                {addressFields.map((field) => field.key === "phoneCode" ? (
+                {addressFields.filter(({ key }) => key !== "state" && key !== "countryCode").map((field) => field.key === "phoneCode" ? (
                     <SelectField key={field.key} label={field.label} placeholder="Select dialing code"
                         value={form.phoneCode || null} options={phoneCodeOptions(form.phoneCode)}
                         onChange={(value) => handleChange("phoneCode")(typeof value === "string" ? value : "")}
                         disabled={adding || updating} />
-                ) : field.key === "countryCode" ? (
-                    <SelectField key={field.key} label="Country" placeholder="Select country" value={form.countryCode || null}
-                        options={form.countryCode && !countryOptions.some(({ value }) => value === form.countryCode)
-                            ? [{ value: form.countryCode, label: form.countryCode, searchText: form.countryCode }, ...countryOptions]
-                            : countryOptions}
-                        onChange={(value) => handleChange("countryCode")(typeof value === "string" ? value : "")}
-                        error={errors.countryCode ?? ""} required disabled={adding || updating} />
                 ) : (
                     <InputField key={field.key} label={field.label} value={form[field.key]} onChange={handleChange(field.key)}
                         error={errors[field.key] ?? ""} required={"required" in field && field.required}
                         placeholder={"placeholder" in field ? field.placeholder : undefined} />
                 ))}
+                <GeographySelect useRegionName country={form.countryCode} region={form.state} disabled={adding || updating}
+                    countryError={errors.countryCode ?? ""} onChange={(countryCode, state) => setFormData({ countryCode, state })} />
             </div>
             {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
             <FormActions isEdit={Boolean(address)} name="Address" isLoading={adding || updating} cancelHref={back} />

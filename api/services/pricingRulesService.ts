@@ -1,6 +1,7 @@
 import { Prisma, type CouponType, type ShippingMethodType } from "../generated/prisma/client.js";
 import prisma from "../lib/prisma.js";
-import { catalogText, invalidCatalogInput } from "./catalogService.js";
+import { canonicalRegion } from "./geographyService.js";
+import { catalogSlug, catalogText, invalidCatalogInput } from "./catalogService.js";
 
 export type Destination = { country: string; region?: string | null; postcode?: string | null };
 export type DestinationRule = { country: string; region?: string | null; postcodePrefix?: string | null };
@@ -13,7 +14,7 @@ function requiredText(value: string, label: string, length: number) {
 export function normalizeDestination(input: Destination) {
     const country = input.country.trim().toUpperCase();
     if (!/^[A-Z]{2}$/.test(country)) invalidCatalogInput("Enter a two-letter country code.");
-    return { country, region: catalogText(input.region, "Region", 80)?.toUpperCase() ?? "",
+    return { country, region: canonicalRegion(country, catalogText(input.region, "Region", 80)?.toUpperCase() ?? ""),
         postcode: catalogText(input.postcode, "Postcode", 24)?.toUpperCase().replace(/\s/g, "") ?? "" };
 }
 function normalizeRule(input: DestinationRule) {
@@ -21,7 +22,7 @@ function normalizeRule(input: DestinationRule) {
     return { country, region, postcodePrefix: postcode };
 }
 export function matchDestination(rule: DestinationRule, destination: Required<Destination>) {
-    return rule.country === destination.country && (!rule.region || rule.region === destination.region) &&
+    return rule.country === destination.country && (!rule.region || canonicalRegion(rule.country, rule.region.trim().toUpperCase()) === canonicalRegion(destination.country, destination.region ?? "")) &&
         (!rule.postcodePrefix || Boolean(destination.postcode?.startsWith(rule.postcodePrefix)));
 }
 export const specificity = (rule: DestinationRule) => (rule.region ? 1 : 0) + (rule.postcodePrefix ? 100 + rule.postcodePrefix.length : 0);
@@ -148,4 +149,39 @@ export async function pricingChoices() {
         prisma.category.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
     ]);
     return { taxClasses, stockLocations, categories };
+}
+
+export const listPricingCurrencies = (activeOnly = true) => prisma.pricingCurrency.findMany({
+    where: activeOnly ? { isActive: true } : undefined, orderBy: { code: "asc" },
+});
+
+export async function savePricingCurrency(input: { id?: number | null; code: string; rate: string; isActive: boolean }) {
+    const code = input.code.trim().toUpperCase();
+    if (!Intl.supportedValuesOf("currency").includes(code)) invalidCatalogInput("Choose a supported currency.");
+    const rate = decimal(input.rate.trim(), "Exchange rate", 8);
+    if (rate.lte(0)) invalidCatalogInput("Exchange rate must be greater than zero.");
+    const settings = await getPricingSettings();
+    const previous = input.id == null ? null : await prisma.pricingCurrency.findUnique({ where: { id: input.id } });
+    if (code === settings.currency || previous?.code === settings.currency) invalidCatalogInput("The base currency is always enabled at a rate of 1.");
+    const data = { code, rate, isActive: input.isActive };
+    const id = input.id;
+    return save(() => id == null ? prisma.pricingCurrency.create({ data }) : prisma.pricingCurrency.update({ where: { id }, data }));
+}
+
+export const listManagedTaxClasses = () => prisma.taxClass.findMany({ orderBy: { name: "asc" } });
+export function saveManagedTaxClass(input: { id?: number | null; name: string; slug: string; description?: string | null; isActive: boolean }) {
+    const { id, isActive } = input;
+    const name = requiredText(input.name, "Name", 100);
+    const data = { name, slug: catalogSlug(input.slug.trim() || name, 100), description: catalogText(input.description, "Description", 2000), isActive };
+    return save(() => prisma.$transaction(async (tx) => {
+        if (id == null) return tx.taxClass.create({ data });
+        const existing = await tx.taxClass.findUnique({ where: { id }, include: { _count: { select: { products: true, shippingMethods: true } } } });
+        if (existing && !isActive && (existing._count.products || existing._count.shippingMethods)) {
+            invalidCatalogInput("Reassign the products and shipping methods before deactivating this class.");
+        }
+        if (existing && ["standard", "zero-rated"].includes(existing.slug) && data.slug !== existing.slug) {
+            invalidCatalogInput("The code for a default tax class cannot be changed.");
+        }
+        return tx.taxClass.update({ where: { id }, data });
+    }, { isolationLevel: "Serializable" }));
 }

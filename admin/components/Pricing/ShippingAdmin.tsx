@@ -5,6 +5,7 @@ import { Map, Plus, Trash2, Truck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import DeleteAlertModal from "@/components/Modals/DeleteAlertModal";
+import GeographySelect from "@/components/CommonComps/GeographySelect";
 import InputField from "@/components/CommonComps/InputField";
 import SelectField from "@/components/CommonComps/SelectField";
 import { Button } from "@/components/ui/button";
@@ -119,8 +120,8 @@ export default function ShippingAdmin({ tab = "zones", editorId }: { tab?: "zone
                     {draft.type === "PICKUP" && <>
                         <SelectField label="Pickup location" required value={draft.pickupStockLocationId} options={choices.data?.pricingChoices.stockLocations}
                             onChange={(value) => update({ pickupStockLocationId: numericId(value) })} />
-                        <InputField label="Pickup country code" required value={draft.pickupCountry ?? ""} onChange={(e) => update({ pickupCountry: e.target.value })} />
-                        <InputField label="Pickup region code" value={draft.pickupRegion ?? ""} onChange={(e) => update({ pickupRegion: e.target.value })} />
+                        <GeographySelect prefix="Pickup " country={draft.pickupCountry ?? ""} region={draft.pickupRegion ?? ""}
+                            onChange={(pickupCountry, pickupRegion) => update({ pickupCountry, pickupRegion })} />
                         <InputField label="Pickup postcode" value={draft.pickupPostcode ?? ""} onChange={(e) => update({ pickupPostcode: e.target.value })} />
                     </>}
                     {draft.type === "WEIGHT" && <div className="space-y-3 sm:col-span-2">

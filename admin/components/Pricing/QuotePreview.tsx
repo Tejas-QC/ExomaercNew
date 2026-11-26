@@ -1,14 +1,15 @@
 "use client";
 
-import { useMutation } from "@apollo/client/react";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { useState, type FormEvent } from "react";
 import AdminListHeader from "@/components/CommonComps/AdminListHeader";
 import DataTable from "@/components/CommonComps/DataTable";
+import GeographySelect from "@/components/CommonComps/GeographySelect";
 import InputField from "@/components/CommonComps/InputField";
 import SelectField from "@/components/CommonComps/SelectField";
 import TextareaField from "@/components/CommonComps/TextareaField";
 import { Button } from "@/components/ui/button";
-import { PREVIEW_QUOTE } from "@/graphql/pricing/pricingOperations";
+import { PREVIEW_QUOTE, PRICING_CURRENCIES } from "@/graphql/pricing/pricingOperations";
 import { usePermissionGuard } from "@/hooks/usePermissionGuard";
 import { getGraphQLError } from "@/utils/graphqlError";
 import { hasPermission, PERMISSIONS } from "@/utils/hasPermission";
@@ -19,7 +20,7 @@ type Quote = { currency: string; pricesIncludeTax: boolean; subtotal: string; me
     shippingDiscount: string; tax: string; grandTotal: string; shippingMethodId: number; lines: Line[];
     shippingOptions: { id: number; name: string; fee: string; discount: string }[];
     taxBreakdown: { name: string; rate: string; amount: string }[] };
-const empty = { lines: "", country: "", region: "", postcode: "", coupons: "", customerId: "" };
+const empty = { lines: "", country: "", region: "", postcode: "", coupons: "", customerId: "", currency: "" };
 const rows = [
     ["Subtotal", "subtotal"], ["Merchandise discount", "merchandiseDiscount"], ["Shipping", "shippingFee"],
     ["Shipping discount", "shippingDiscount"], ["Tax", "tax"], ["Grand total", "grandTotal"],
@@ -33,14 +34,17 @@ export default function QuotePreview() {
     const [method, setMethod] = useState<number | null>(null);
     const [error, setError] = useState("");
     const [preview, { loading }] = useMutation<{ previewPricingQuote: Quote }>(PREVIEW_QUOTE);
+    const currencies = useQuery<{ pricingCurrencies: { code: string }[] }>(PRICING_CURRENCIES, { fetchPolicy: "no-cache" });
     if (isLoading || !hasPermission(user, permission)) return null;
 
-    function change(key: keyof typeof empty, value: string) {
-        setDraft({ ...draft, [key]: value });
+    function update(patch: Partial<typeof empty>) {
+        setDraft((previous) => ({ ...previous, ...patch }));
         setQuote(null);
         setMethod(null);
         setError("");
     }
+
+    const change = (key: keyof typeof empty, value: string) => update({ [key]: value });
 
     async function submit(event: FormEvent) {
         event.preventDefault();
@@ -54,7 +58,7 @@ export default function QuotePreview() {
             });
             const { data } = await preview({ variables: {
                 customerId: draft.customerId.trim() ? positiveId(draft.customerId.trim(), "customer ID") : null,
-                input: { lines, destination: { country: draft.country, region: draft.region, postcode: draft.postcode },
+                input: { lines, currency: draft.currency || null, destination: { country: draft.country, region: draft.region, postcode: draft.postcode },
                     couponCodes: draft.coupons.split(",").map((part) => part.trim()).filter(Boolean), shippingMethodId: method },
             } });
             setQuote(data?.previewPricingQuote ?? null);
@@ -71,14 +75,16 @@ export default function QuotePreview() {
                         placeholder="EXO-DEMO-2411-020-BLACK, 2" />
                     <p className="mt-1 text-sm text-brand-text-subtle">Enter one SKU and quantity per line, separated by a comma.</p>
                 </div>
-                <InputField label="Country code" required value={draft.country} placeholder="US" onChange={(e) => change("country", e.target.value)} />
-                <InputField label="State or region code" value={draft.region} onChange={(e) => change("region", e.target.value)} />
+                <GeographySelect country={draft.country} region={draft.region} onChange={(country, region) => update({ country, region })} />
+                <SelectField label="Quote currency" value={draft.currency || null} placeholder="Base currency (USD)"
+                    options={currencies.data?.pricingCurrencies.map(({ code }) => ({ value: code, name: code }))}
+                    onChange={(value) => change("currency", typeof value === "string" ? value : "")} />
                 <InputField label="Postcode" value={draft.postcode} onChange={(e) => change("postcode", e.target.value)} />
                 <InputField label="Coupon codes" value={draft.coupons} placeholder="Comma-separated codes" onChange={(e) => change("coupons", e.target.value)} />
                 <InputField label="Customer ID" value={draft.customerId} placeholder="Optional" onChange={(e) => change("customerId", e.target.value)} />
                 {quote && <SelectField label="Delivery method" isClearable={false} value={method}
                     options={quote.shippingOptions.map(({ id, name, fee, discount }) => ({
-                        id, name: `${name} · ${quote.currency} ${discount === fee ? "0.00" : fee}`,
+                        id, name: `${name} · ${quote.currency} ${discount === fee ? fee.replace(/\d/g, "0") : fee}`,
                     }))}
                     onChange={(value) => setMethod(typeof value === "number" ? value : null)} />}
             </fieldset>

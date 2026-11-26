@@ -57,9 +57,12 @@ export default function TaxAdmin({ editorId }: { editorId?: number | "add" }) {
                     <div><dt className="text-brand-text-subtle">Store currency</dt><dd className="mt-1 font-medium">{config.currency}</dd></div>
                     <div><dt className="text-brand-text-subtle">Catalogue prices</dt><dd className="mt-1 font-medium">{config.pricesIncludeTax ? "Include tax" : "Exclude tax"}</dd></div>
                 </dl>
-                {canEdit && <Button variant="outline" nativeButton={false} render={<Link href="/taxes/settings" />}>
-                    <Settings2 aria-hidden="true" /> Edit Tax Settings
-                </Button>}
+                <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" nativeButton={false} render={<Link href="/taxes/classes" />}>Tax Classes</Button>
+                    {canEdit && <Button variant="outline" nativeButton={false} render={<Link href="/taxes/settings" />}>
+                        <Settings2 aria-hidden="true" /> Edit Tax Settings
+                    </Button>}
+                </div>
             </section>}
             match={(row: TaxRate, search) => [row.name, row.country, row.region, row.postcodePrefix,
                 taxClasses.find(({ id }) => id === row.taxClassId)?.name ?? ""].some((value) => value.toLowerCase().includes(search))}

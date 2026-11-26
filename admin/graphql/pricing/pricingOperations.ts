@@ -28,3 +28,9 @@ export const PREVIEW_QUOTE = gql`
         }
     }
 `;
+
+export const PRICING_CURRENCIES = gql`query PricingCurrencies { pricingCurrencies { code } }`;
+export const MANAGED_CURRENCIES = gql`query ManagedPricingCurrencies { managedPricingCurrencies { id code rate isActive } }`;
+export const SAVE_CURRENCY = gql`mutation SavePricingCurrency($input: PricingCurrencyInput!) { savePricingCurrency(input: $input) { id } }`;
+export const MANAGED_TAX_CLASSES = gql`query ManagedTaxClasses { managedTaxClasses { id name slug description isActive } }`;
+export const SAVE_TAX_CLASS = gql`mutation SaveManagedTaxClass($input: ManagedTaxClassInput!) { saveManagedTaxClass(input: $input) { id } }`;

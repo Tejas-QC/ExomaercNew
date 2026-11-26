@@ -147,6 +147,7 @@ const productSchema = `#graphql
     }
 
     type PublicProduct {
+        currency: String!
         id: Int!
         name: String!
         slug: String!
@@ -171,7 +172,7 @@ const productSchema = `#graphql
         catalogProductCategories: [Category!]!
         catalogProducts(search: String! = "", status: ProductStatus, brandId: Int, categoryId: Int, first: Int! = 20, after: Int): ProductPage!
         catalogProduct(id: Int!): Product
-        publicProduct(slug: String!): PublicProduct
+        publicProduct(slug: String!, currency: String): PublicProduct
     }
 
     extend type Mutation {

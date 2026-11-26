@@ -1,3 +1,5 @@
+import { getPricingSettings } from "../../services/pricingRulesService.js";
+import { resolvePricingCurrency } from "../../services/pricingCurrencyService.js";
 import { assertInputObjectType, type GraphQLResolveInfo } from "graphql";
 import { exportProductsCsv, importProductsCsv } from "../../services/productCsvService.js";
 import { checkPermission } from "../../middleware/permissionMiddleware.js";
@@ -48,6 +50,7 @@ export default {
         PublicProduct: imageResolvers,
         PublicProductVariant: {
             ...variantResolvers,
+            price: ({ displayPrice }: { displayPrice: string }) => displayPrice,
             availableQuantity: (variant: { isActive: boolean; stockPolicy: VariantStockPolicy;
                 inventoryBalances: { onHandQuantity: number; reservedQuantity: number }[] }) =>
                 sellableStockQuantity(variant, variant.inventoryBalances),
@@ -65,7 +68,15 @@ export default {
         catalogProductCategories: checkPermission(...productPermissions)(() => catalogService.listCategories()),
         catalogProducts: checkPermission("list-products")((_: unknown, args: Parameters<typeof listProducts>[0]) => listProducts(args)),
         catalogProduct: checkPermission("edit-products")((_: unknown, { id }: { id: number }) => getProduct(id)),
-        publicProduct: (_: unknown, { slug }: { slug: string }) => publicProduct(slug),
+        publicProduct: async (_: unknown, { slug, currency }: { slug: string; currency?: string | null }) => {
+            const product = await publicProduct(slug);
+            if (!product) return null;
+            const settings = await getPricingSettings();
+            const pricing = await resolvePricingCurrency(settings.currency, currency);
+            return { ...product, currency: pricing.currency,
+                variants: product.variants.map((variant) => ({ ...variant, displayPrice: pricing.format(pricing.convert(variant.price)) })),
+            };
+        },
     },
     Mutation: {
         importProductCsv: checkPermission("import-products")(

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCustomerSession } from "../../hooks/useCustomerSession";
 import StoreIcon from "./StoreIcon";
+import StoreCurrency from "./StoreCurrency";
 
 export default function StoreHeader() {
   const pathname = usePathname();
@@ -22,6 +23,7 @@ export default function StoreHeader() {
           <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
             <StoreIcon name="home" /> Home
           </Link>
+          <StoreCurrency />
           <Link className="nav-account" href={accountHref} aria-current={pathname === accountHref ? "page" : undefined}>
             <StoreIcon name="account" /> {loading ? "Account" : customer ? "My account" : "Login"}
           </Link>

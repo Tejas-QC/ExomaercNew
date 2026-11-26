@@ -187,7 +187,7 @@ function ProductForm({ product, choices, canBrowse, canUpload, canViewStock, can
                         </nav>
                         <div className="min-w-0 space-y-4 p-4 sm:min-h-52">
                             {currentSection === "general" && <div className="grid gap-4 sm:grid-cols-2">
-                                <SelectField label="Tax Class" value={form.taxClassId} options={choices.taxClasses}
+                                <SelectField label="Tax Class" value={form.taxClassId} options={choices.taxClasses.filter(({ id, isActive }) => isActive || id === form.taxClassId)}
                                     onChange={(value) => change("taxClassId", selectionId(value))} />
                                 {simpleVariant && <VariantFields variant={simpleVariant} section="pricing" onChange={(fields) => changeVariant(0, fields)} />}
                             </div>}

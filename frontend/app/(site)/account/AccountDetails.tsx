@@ -8,6 +8,8 @@ import {
   ADD_ADDRESS, CUSTOMER_REFRESH, DEFAULT_ADDRESS, DELETE_ADDRESS, UPDATE_ADDRESS, UPDATE_PROFILE,
 } from "../../../graphql/customer/accountOperations";
 
+import AddressGeography from "./AddressGeography";
+
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 const regions = getCountries().map((code) => ({
   code, name: regionNames.of(code) ?? code, dial: `+${getCountryCallingCode(code)}`,
@@ -164,20 +166,13 @@ export default function AccountDetails({ customer, onRefresh, onSignOut, signing
             <form className="account-form address-editor" key={formAddress?.id ?? "new"} onSubmit={saveAddress}>
               <h3>{formAddress ? "Edit address" : "Add address"}</h3>
               <div className="account-fields">
-                {addressFields.map((field) => (
+                {addressFields.filter(({ name }) => name !== "state").map((field) => (
                   <label key={field.name}>{field.label}
                     <input name={field.name} defaultValue={formAddress?.[field.name] ?? ""} required={field.required}
                       maxLength={field.max} placeholder={"placeholder" in field ? field.placeholder : undefined} />
                   </label>
                 ))}
-                <label>Country
-                  <select name="countryCode" required defaultValue={formAddress?.countryCode ?? ""}>
-                    <option value="" disabled>Select country</option>
-                    {formAddress && !regions.some(({ code }) => code === formAddress.countryCode) &&
-                      <option value={formAddress.countryCode}>{formAddress.countryCode}</option>}
-                    {regions.map(({ code, name }) => <option value={code} key={code}>{name}</option>)}
-                  </select>
-                </label>
+                <AddressGeography countryCode={formAddress?.countryCode} state={formAddress?.state ?? ""} />
                 <DialCode value={formAddress?.phoneCode} />
                 <label>Phone number<input name="phone" type="tel" defaultValue={formAddress?.phone ?? ""} maxLength={32} /></label>
               </div>

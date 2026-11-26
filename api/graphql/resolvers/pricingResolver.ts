@@ -1,7 +1,8 @@
+import { geographyCountries, geographyRegions } from "../../services/geographyService.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { checkPermission } from "../../middleware/permissionMiddleware.js";
 import { pricingQuote, type QuoteInput } from "../../services/pricingQuoteService.js";
-import { getPricingSettings, listCoupons, listShippingMethods, listShippingZones, listTaxRates, pricingChoices, saveCoupon,
+import { listPricingCurrencies, savePricingCurrency, listManagedTaxClasses, saveManagedTaxClass, getPricingSettings, listCoupons, listShippingMethods, listShippingZones, listTaxRates, pricingChoices, saveCoupon,
     savePricingSettings, saveShippingMethod, saveShippingZone, saveTaxRate } from "../../services/pricingRulesService.js";
 
 const toMoney = (value: Prisma.Decimal | null) => value?.toFixed(2) ?? null;
@@ -9,6 +10,7 @@ type MoneyFields = { fee: Prisma.Decimal; minimumSpend: Prisma.Decimal | null };
 
 export default {
     types: {
+        PricingCurrency: { rate: ({ rate }: { rate: Prisma.Decimal }) => rate.toString() },
         PricingTaxRate: { percentage: ({ percentage }: { percentage: Prisma.Decimal }) => percentage.toString() },
         PricingShippingMethod: {
             fee: ({ fee }: MoneyFields) => toMoney(fee),
@@ -25,6 +27,11 @@ export default {
         },
     },
     Query: {
+        geographyCountries: geographyCountries,
+        geographyRegions: (_: unknown, { country }: { country: string }) => geographyRegions(country),
+        pricingCurrencies: () => listPricingCurrencies(),
+        managedPricingCurrencies: checkPermission("list-taxes")( () => listPricingCurrencies(false)),
+        managedTaxClasses: checkPermission("list-taxes")(listManagedTaxClasses),
         pricingSettings: checkPermission("list-taxes", "edit-taxes", "preview-pricing")(getPricingSettings),
         pricingChoices: checkPermission("list-taxes", "list-shipping", "list-coupons", "edit-taxes", "edit-shipping", "edit-coupons")(pricingChoices),
         pricingTaxRates: checkPermission("list-taxes")(listTaxRates),
@@ -33,6 +40,8 @@ export default {
         pricingCoupons: checkPermission("list-coupons")(listCoupons),
     },
     Mutation: {
+        savePricingCurrency: checkPermission("edit-taxes")((_: unknown, { input }: { input: Parameters<typeof savePricingCurrency>[0] }) => savePricingCurrency(input)),
+        saveManagedTaxClass: checkPermission("edit-taxes")((_: unknown, { input }: { input: Parameters<typeof saveManagedTaxClass>[0] }) => saveManagedTaxClass(input)),
         savePricingSettings: checkPermission("edit-taxes")((_: unknown, { pricesIncludeTax }: { pricesIncludeTax: boolean }) =>
             savePricingSettings(pricesIncludeTax)),
         savePricingTaxRate: checkPermission("edit-taxes")((_: unknown, { input }: { input: Parameters<typeof saveTaxRate>[0] }) => saveTaxRate(input)),

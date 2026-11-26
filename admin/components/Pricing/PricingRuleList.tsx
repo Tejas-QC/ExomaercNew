@@ -9,9 +9,9 @@ import DataTable from "@/components/CommonComps/DataTable";
 import TableActions from "@/components/CommonComps/TableActions";
 
 export default function PricingRuleList<T extends { id?: number }>({ title, description, name, query, queryKey,
-    columns, canEdit, match, base, intro }: {
+    columns, canEdit, canEditRow, match, base, intro }: {
     title: string; description: string; name: string; query: DocumentNode; queryKey: string;
-    columns: ColumnDef<T>[]; canEdit: boolean; match: (row: T, search: string) => boolean; base: string; intro?: ReactNode;
+    columns: ColumnDef<T>[]; canEdit: boolean; canEditRow?: (row: T) => boolean; match: (row: T, search: string) => boolean; base: string; intro?: ReactNode;
 }) {
     const result = useQuery<Record<string, T[]>>(query, { fetchPolicy: "no-cache" });
     const [search, setSearch] = useState("");
@@ -29,7 +29,7 @@ export default function PricingRuleList<T extends { id?: number }>({ title, desc
             addAction={canEdit ? { label: `Add ${name}`, href: `${base}/add` } : undefined} />
         {intro}
         <DataTable columns={canEdit ? [...columns, { id: "actions", header: "Actions",
-            cell: ({ row }) => <TableActions showDelete={false} editHref={`${base}/${row.original.id}`} /> }] : columns}
+            cell: ({ row }) => (!canEditRow || canEditRow(row.original)) && <TableActions showDelete={false} editHref={`${base}/${row.original.id}`} /> }] : columns}
             data={matches.slice(offset, offset + pagination.pageSize)} isLoading={result.loading} isError={result.error}
             SearchOption onSearchChange={changeSearch} noResultsText={search ? "No matching records found." : `No ${title.toLowerCase()} found.`}
             pagination={{ ...pagination, pageIndex }} hasNextPage={offset + pagination.pageSize < matches.length}

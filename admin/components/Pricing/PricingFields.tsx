@@ -1,5 +1,6 @@
 "use client";
 
+import GeographySelect from "@/components/CommonComps/GeographySelect";
 import InputField from "@/components/CommonComps/InputField";
 import SelectField from "@/components/CommonComps/SelectField";
 
@@ -9,10 +10,7 @@ export type RuleRegion = { country: string; region: string; postcodePrefix: stri
 
 export function RegionFields({ value, onChange }: { value: RuleRegion; onChange: (patch: Partial<RuleRegion>) => void }) {
     return <>
-        <InputField label="Country code" required value={value.country} placeholder="US"
-            onChange={(e) => onChange({ country: e.target.value })} />
-        <InputField label="State or region code" value={value.region} placeholder="Optional, e.g. CA"
-            onChange={(e) => onChange({ region: e.target.value })} />
+        <GeographySelect country={value.country} region={value.region} onChange={(country, region) => onChange({ country, region })} />
         <InputField label="Postcode prefix" value={value.postcodePrefix} placeholder="Optional, e.g. 94"
             onChange={(e) => onChange({ postcodePrefix: e.target.value })} />
     </>;

@@ -1,6 +1,11 @@
 export default `#graphql
     enum PricingShippingType { FLAT FREE WEIGHT PICKUP }
     enum PricingCouponType { PERCENTAGE FIXED FREE_SHIPPING }
+    type GeographyPlace { code: String! name: String! }
+    type PricingCurrency { id: Int! code: String! rate: String! isActive: Boolean! }
+    type ManagedTaxClass { id: Int! name: String! slug: String! description: String isActive: Boolean! }
+    input PricingCurrencyInput { id: Int code: String! rate: String! isActive: Boolean! }
+    input ManagedTaxClassInput { id: Int name: String! slug: String! description: String isActive: Boolean! }
     type PricingSettings { currency: String! pricesIncludeTax: Boolean! }
     type PricingChoice { id: Int! name: String! }
     type PricingChoices { taxClasses: [PricingChoice!]! stockLocations: [PricingChoice!]! categories: [PricingChoice!]! }
@@ -40,6 +45,7 @@ export default `#graphql
     input PricingDestinationInput { country: String! region: String postcode: String }
     input PricingQuoteItemInput { variantId: Int sku: String quantity: Int! }
     input PricingQuoteInput {
+        currency: String
         lines: [PricingQuoteItemInput!]! destination: PricingDestinationInput!
         couponCodes: [String!]! = [] shippingMethodId: Int
     }
@@ -54,6 +60,11 @@ export default `#graphql
         lines: [PricingQuoteLine!]! taxBreakdown: [PricingQuoteTax!]!
     }
     extend type Query {
+        geographyCountries: [GeographyPlace!]!
+        geographyRegions(country: String!): [GeographyPlace!]!
+        pricingCurrencies: [PricingCurrency!]!
+        managedPricingCurrencies: [PricingCurrency!]!
+        managedTaxClasses: [ManagedTaxClass!]!
         pricingSettings: PricingSettings!
         pricingChoices: PricingChoices!
         pricingTaxRates: [PricingTaxRate!]!
@@ -62,6 +73,8 @@ export default `#graphql
         pricingCoupons: [PricingCoupon!]!
     }
     extend type Mutation {
+        savePricingCurrency(input: PricingCurrencyInput!): PricingCurrency!
+        saveManagedTaxClass(input: ManagedTaxClassInput!): ManagedTaxClass!
         savePricingSettings(pricesIncludeTax: Boolean!): PricingSettings!
         savePricingTaxRate(input: PricingTaxRateInput!): PricingTaxRate!
         savePricingShippingZone(input: PricingZoneInput!): PricingShippingZone!

@@ -706,3 +706,31 @@ model CouponRedemption {
   @@index([couponId, customerId])
   @@map("coupon_redemptions")
 }
+
+model GeographyCountry {
+  code String @id @db.Char(2)
+  name String @db.VarChar(160)
+  regions GeographyRegion[]
+
+  @@map("geography_countries")
+}
+
+model GeographyRegion {
+  countryCode String @map("country_code") @db.Char(2)
+  code String @db.VarChar(80)
+  name String @db.VarChar(200)
+  country GeographyCountry @relation(fields: [countryCode], references: [code], onDelete: Cascade)
+
+  @@id([countryCode, code])
+  @@map("geography_regions")
+}
+
+model PricingCurrency {
+  id Int @id @default(autoincrement())
+  code String @unique @db.Char(3)
+  rate Decimal @db.Decimal(20, 8)
+  isActive Boolean @default(true) @map("is_active")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("pricing_currencies")
+}
