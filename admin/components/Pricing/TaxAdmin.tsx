@@ -41,7 +41,7 @@ export default function TaxAdmin({ editorId }: { editorId?: number | "add" }) {
                 <div className="grid gap-4 rounded-md border p-4 sm:col-span-2 sm:grid-cols-2">
                     <div className="sm:col-span-2">
                         <h2 className="font-medium">Destination</h2>
-                        <p className="text-sm text-brand-text-subtle">Leave region and postcode blank to match the whole country.</p>
+                        <p className="text-sm text-brand-text-subtle">Leave region and postcode blank to match the whole country. More specific rates take precedence within the tax class.</p>
                     </div>
                     <RegionFields value={draft} onChange={update} />
                     <InputField label="Priority" type="number" value={draft.priority} onChange={(e) => update({ priority: Number(e.target.value) })} />

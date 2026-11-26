@@ -128,6 +128,7 @@ model Customer {
   sessionVersion Int         @default(0) @map("session_version")
 
   couponRedemptions CouponRedemption[]
+  eligibleCoupons CouponCustomer[]
 
   @@map("customers")
 }
@@ -332,6 +333,7 @@ model ProductVariant {
   product         Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
   stockPolicy VariantStockPolicy @default(IN_STOCK) @map("stock_policy")
   inventoryBalances InventoryBalance[]
+  eligibleCoupons CouponVariant[]
   options         VariantAttributeValue[]
   images          ProductVariantImage[]
 
@@ -666,6 +668,8 @@ model Coupon {
   isActive Boolean @default(true) @map("is_active")
   products CouponProduct[]
   categories CouponCategory[]
+  variants CouponVariant[]
+  customers CouponCustomer[]
   redemptions CouponRedemption[]
 
   @@map("coupons")
@@ -733,4 +737,27 @@ model PricingCurrency {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("pricing_currencies")
+}
+
+
+model CouponVariant {
+  couponId Int @map("coupon_id")
+  variantId Int @map("variant_id")
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@id([couponId, variantId])
+  @@index([variantId])
+  @@map("coupon_variants")
+}
+
+model CouponCustomer {
+  couponId Int @map("coupon_id")
+  customerId Int @map("customer_id")
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@id([couponId, customerId])
+  @@index([customerId])
+  @@map("coupon_customers")
 }

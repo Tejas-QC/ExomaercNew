@@ -52,7 +52,7 @@ export async function pricingQuote(input: QuoteInput, customerId?: number | null
     const now = new Date();
     const coupons = codes.length ? await prisma.coupon.findMany({
         where: { code: { in: codes }, isActive: true },
-        include: { products: { select: { productId: true } }, categories: { select: { categoryId: true } }, _count: { select: { redemptions: true } } },
+        include: { products: { select: { productId: true } }, categories: { select: { categoryId: true } }, variants: { select: { variantId: true } }, customers: { select: { customerId: true } }, _count: { select: { redemptions: true } } },
     }) : [];
     if (coupons.length !== codes.length) invalidCatalogInput("One or more coupon codes are unavailable.");
     const shippingCoupon = coupons.find(({ type }) => type === "FREE_SHIPPING");
@@ -60,6 +60,9 @@ export async function pricingQuote(input: QuoteInput, customerId?: number | null
         coupons.some(({ canCombine }) => !canCombine))) invalidCatalogInput("These coupons cannot be combined.");
 
     for (const coupon of coupons) {
+        if (coupon.customers.length && !coupon.customers.some((entry) => entry.customerId === customerId)) {
+            invalidCatalogInput(`Coupon ${coupon.code} is restricted to selected customers.`);
+        }
         if ((coupon.startsAt && now < coupon.startsAt) || (coupon.endsAt && now >= coupon.endsAt) ||
             (coupon.usageLimit !== null && coupon._count.redemptions >= coupon.usageLimit)) invalidCatalogInput(`Coupon ${coupon.code} is unavailable.`);
         if (coupon.perCustomerLimit !== null) {
@@ -67,12 +70,14 @@ export async function pricingQuote(input: QuoteInput, customerId?: number | null
             const used = await prisma.couponRedemption.count({ where: { couponId: coupon.id, customerId } });
             if (used >= coupon.perCustomerLimit) invalidCatalogInput(`Coupon ${coupon.code} has reached its customer limit.`);
         }
-        const eligible = lines.filter(({ variant: { product } }) => (!coupon.products.length && !coupon.categories.length) ||
+        const eligible = lines.filter(({ variant: { id, product } }) => (!coupon.products.length && !coupon.categories.length && !coupon.variants.length) ||
+            coupon.variants.some(({ variantId }) => variantId === id) ||
             coupon.products.some(({ productId }) => productId === product.id) ||
             coupon.categories.some(({ categoryId }) => product.categories.some((category) => category.categoryId === categoryId)));
         const eligibleSubtotal = sum(eligible.map(({ amount }) => amount));
-        if (!eligible.length || (coupon.minimumSpend && eligibleSubtotal.lt(coupon.minimumSpend))) {
-            invalidCatalogInput(`Coupon ${coupon.code} does not apply to the eligible items or their subtotal.`);
+        if (!eligible.length) invalidCatalogInput(`Coupon ${coupon.code} does not apply to any item in this basket.`);
+        if (coupon.minimumSpend && eligibleSubtotal.lt(coupon.minimumSpend)) {
+            invalidCatalogInput(`Coupon ${coupon.code} requires at least ${settings.currency} ${coupon.minimumSpend.toFixed(2)} in eligible items.`);
         }
         if (coupon.type === "FREE_SHIPPING" || eligibleSubtotal.isZero()) continue;
         const discount = round(Prisma.Decimal.min(eligibleSubtotal,

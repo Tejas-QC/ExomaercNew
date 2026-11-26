@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import DeleteAlertModal from "@/components/Modals/DeleteAlertModal";
 import GeographySelect from "@/components/CommonComps/GeographySelect";
+import { formatMoney } from "@/utils/formatMoney";
 import InputField from "@/components/CommonComps/InputField";
 import SelectField from "@/components/CommonComps/SelectField";
 import { Button } from "@/components/ui/button";
@@ -80,7 +81,7 @@ export default function ShippingAdmin({ tab = "zones", editorId }: { tab?: "zone
                 <ActiveField active={draft.isActive} onChange={(isActive) => update({ isActive })} />
                 <div className="space-y-3 sm:col-span-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div><h2 className="font-medium">Destinations</h2><p className="text-sm text-brand-text-subtle">A country alone covers every region and postcode in that country.</p></div>
+                        <div><h2 className="font-medium">Destinations</h2><p className="text-sm text-brand-text-subtle">Leave state and postcode blank to cover the whole country. More specific zones take precedence.</p></div>
                         <Button type="button" variant="outline" size="sm" disabled={draft.regions.length >= 100}
                             onClick={() => update({ regions: [...draft.regions, emptyRegion] })}><Plus aria-hidden="true" /> Add Destination</Button>
                     </div>
@@ -164,8 +165,8 @@ export default function ShippingAdmin({ tab = "zones", editorId }: { tab?: "zone
             { accessorKey: "name", header: "Name" },
             { id: "zone", header: "Zone", cell: ({ row }) => zoneOptions.find(({ id }) => id === row.original.shippingZoneId)?.name ?? "—" },
             { id: "type", header: "Type", cell: ({ row }) => methodTypes.find(({ value }) => value === row.original.type)?.label },
-            { id: "fee", header: "Fee", cell: ({ row }) => row.original.type === "WEIGHT" ? "By weight" : `$${row.original.fee}` },
-            { id: "min", header: "Minimum spend", cell: ({ row }) => row.original.minimumSpend === null ? "—" : `$${row.original.minimumSpend}` },
+            { id: "fee", header: "Fee", cell: ({ row }) => row.original.type === "WEIGHT" ? "By weight" : formatMoney(row.original.fee, "USD") },
+            { id: "min", header: "Minimum spend", cell: ({ row }) => row.original.minimumSpend === null ? "—" : formatMoney(row.original.minimumSpend, "USD") },
             { id: "active", header: "Status", cell: ({ row }) => row.original.isActive ? "Active" : "Inactive" },
         ]} />;
 }

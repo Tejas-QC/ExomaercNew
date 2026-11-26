@@ -107,7 +107,7 @@ export function saveShippingMethod(input: { id?: number | null; shippingZoneId: 
         : prisma.shippingMethod.update({ where: { id }, data: { ...data, tiers: { deleteMany: {}, create: tiers } }, include: methodDetails }));
 }
 
-const couponDetails = { products: { select: { productId: true } }, categories: { select: { categoryId: true } } } as const;
+const couponDetails = { products: { select: { productId: true } }, categories: { select: { categoryId: true } }, variants: { select: { variantId: true } }, customers: { select: { customerId: true } } } as const;
 export const listCoupons = () => prisma.coupon.findMany({ include: couponDetails, orderBy: { code: "asc" } });
 export const normalizeCouponCode = (code: string) => code.trim().toUpperCase();
 function date(value: string | null | undefined) {
@@ -118,7 +118,7 @@ function date(value: string | null | undefined) {
 }
 export function saveCoupon(input: { id?: number | null; code: string; type: CouponType; value: string; minimumSpend?: string | null;
     startsAt?: string | null; endsAt?: string | null; usageLimit?: number | null; perCustomerLimit?: number | null;
-    canCombine: boolean; isActive: boolean; productIds: number[]; categoryIds: number[];
+    canCombine: boolean; isActive: boolean; productIds: number[]; categoryIds: number[]; variantIds?: number[] | null; customerIds?: number[] | null;
 }) {
     const { id, type, canCombine, isActive } = input;
     const code = normalizeCouponCode(input.code);
@@ -132,14 +132,19 @@ export function saveCoupon(input: { id?: number | null; code: string; type: Coup
     if (productIds.length > 100 || categoryIds.length > 100) invalidCatalogInput("Choose up to 100 products and 100 categories.");
     const products = productIds.map((productId) => ({ productId }));
     const categories = categoryIds.map((categoryId) => ({ categoryId }));
+    const variants = [...new Set(input.variantIds ?? [])].map((variantId) => ({ variantId }));
+    const customers = [...new Set(input.customerIds ?? [])].map((customerId) => ({ customerId }));
+    if (variants.length > 100 || customers.length > 100) invalidCatalogInput("Choose up to 100 variations and 100 customers.");
     const data = { code, type, value, startsAt, endsAt, canCombine, isActive,
         minimumSpend: input.minimumSpend == null ? null : decimal(input.minimumSpend, "Minimum spend"),
         usageLimit: integer(input.usageLimit, "Usage limit", 1), perCustomerLimit: integer(input.perCustomerLimit, "Customer limit", 1),
     };
     return save(() => id == null
-        ? prisma.coupon.create({ data: { ...data, products: { create: products }, categories: { create: categories } }, include: couponDetails })
+        ? prisma.coupon.create({ data: { ...data, products: { create: products }, categories: { create: categories }, variants: { create: variants }, customers: { create: customers } }, include: couponDetails })
         : prisma.coupon.update({ where: { id }, data: { ...data, products: { deleteMany: {}, create: products },
-            categories: { deleteMany: {}, create: categories } }, include: couponDetails }));
+            categories: { deleteMany: {}, create: categories },
+            ...(input.variantIds != null ? { variants: { deleteMany: {}, create: variants } } : {}),
+            ...(input.customerIds != null ? { customers: { deleteMany: {}, create: customers } } : {}) }, include: couponDetails }));
 }
 
 export async function pricingChoices() {
@@ -184,4 +189,37 @@ export function saveManagedTaxClass(input: { id?: number | null; name: string; s
         }
         return tx.taxClass.update({ where: { id }, data });
     }, { isolationLevel: "Serializable" }));
+}
+
+export async function pricingOptions(kind: "CUSTOMER" | "PRODUCT" | "VARIANT", search: string, selected: number[]) {
+    const contains = search.trim().slice(0, 100);
+    const ids = { in: selected.slice(0, 100) };
+    if (kind === "CUSTOMER") {
+        const select = { id: true, firstName: true, lastName: true, email: true } as const;
+        const terms = contains.split(/\s+/).filter(Boolean);
+        const [matches, pinned] = await Promise.all([
+            prisma.customer.findMany({ where: { id: { notIn: ids.in }, deletedAt: null, isActive: true, AND: terms.map((term) => ({ OR: [
+                { email: { contains: term } }, { firstName: { contains: term } }, { lastName: { contains: term } },
+            ] })) }, select, take: 30, orderBy: [{ firstName: "asc" }, { id: "asc" }] }),
+            prisma.customer.findMany({ where: { id: ids, deletedAt: null }, select }),
+        ]);
+        return [...pinned, ...matches].map(({ id, firstName, lastName, email }) => ({ id, name: `${firstName} ${lastName} · ${email}` }));
+    }
+    if (kind === "PRODUCT") {
+        const [matches, pinned] = await Promise.all([
+            prisma.product.findMany({ where: { name: { contains }, id: { notIn: ids.in } }, select: { id: true, name: true }, take: 30, orderBy: { name: "asc" } }),
+            prisma.product.findMany({ where: { id: ids }, select: { id: true, name: true } }),
+        ]);
+        return [...pinned, ...matches];
+    }
+    const select = { id: true, sku: true, product: { select: { name: true } },
+        options: { select: { value: { select: { label: true } } } } } as const;
+    const [matches, pinned] = await Promise.all([
+        prisma.productVariant.findMany({ where: { id: { notIn: ids.in }, isActive: true,
+            OR: [{ sku: { contains } }, { product: { name: { contains } } }] }, select, take: 30, orderBy: { sku: "asc" } }),
+        prisma.productVariant.findMany({ where: { id: ids }, select }),
+    ]);
+    return [...pinned, ...matches].map(({ id, sku, product, options }) => ({
+        id, name: [product.name, options.map(({ value }) => value.label).join(" / "), sku].filter(Boolean).join(" · "),
+    }));
 }

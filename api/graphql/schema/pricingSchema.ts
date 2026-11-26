@@ -21,9 +21,11 @@ export default `#graphql
         taxClassId: Int pickupStockLocationId: Int pickupCountry: String pickupRegion: String pickupPostcode: String
         sortOrder: Int! isActive: Boolean! tiers: [PricingWeightTier!]!
     }
+    enum PricingOptionKind { CUSTOMER PRODUCT VARIANT }
+    type PricingOption { id: Int! name: String! }
     type PricingCoupon {
         id: Int! code: String! type: PricingCouponType! value: String! minimumSpend: String startsAt: String endsAt: String
-        usageLimit: Int perCustomerLimit: Int canCombine: Boolean! isActive: Boolean! productIds: [Int!]! categoryIds: [Int!]!
+        usageLimit: Int perCustomerLimit: Int canCombine: Boolean! isActive: Boolean! productIds: [Int!]! categoryIds: [Int!]! variantIds: [Int!]! customerIds: [Int!]!
     }
     input PricingTaxRateInput {
         id: Int taxClassId: Int! name: String! percentage: String! country: String! region: String
@@ -40,7 +42,7 @@ export default `#graphql
     input PricingCouponInput {
         id: Int code: String! type: PricingCouponType! value: String! = "0" minimumSpend: String startsAt: String endsAt: String
         usageLimit: Int perCustomerLimit: Int canCombine: Boolean! = false isActive: Boolean! = true
-        productIds: [Int!]! = [] categoryIds: [Int!]! = []
+        productIds: [Int!]! = [] categoryIds: [Int!]! = [] variantIds: [Int!] customerIds: [Int!]
     }
     input PricingDestinationInput { country: String! region: String postcode: String }
     input PricingQuoteItemInput { variantId: Int sku: String quantity: Int! }
@@ -66,6 +68,7 @@ export default `#graphql
         managedPricingCurrencies: [PricingCurrency!]!
         managedTaxClasses: [ManagedTaxClass!]!
         pricingSettings: PricingSettings!
+        pricingOptions(kind: PricingOptionKind!, search: String! = "", selected: [Int!]! = []): [PricingOption!]!
         pricingChoices: PricingChoices!
         pricingTaxRates: [PricingTaxRate!]!
         pricingShippingZones: [PricingShippingZone!]!

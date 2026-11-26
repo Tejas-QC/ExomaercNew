@@ -3,7 +3,7 @@ import { gql } from "@apollo/client";
 const TAX_FIELDS = "id name taxClassId percentage country region postcodePrefix priority isActive";
 const ZONE_FIELDS = "id name priority isActive regions { country region postcodePrefix }";
 const METHOD_FIELDS = "id name shippingZoneId type fee minimumSpend taxClassId pickupStockLocationId pickupCountry pickupRegion pickupPostcode sortOrder isActive tiers { minWeightG maxWeightG fee }";
-const COUPON_FIELDS = "id code type value minimumSpend startsAt endsAt usageLimit perCustomerLimit isActive canCombine productIds categoryIds";
+const COUPON_FIELDS = "id code type value minimumSpend startsAt endsAt usageLimit perCustomerLimit isActive canCombine productIds categoryIds variantIds customerIds";
 
 export const PRICING_SETTINGS = gql`query PricingSettings { pricingSettings { currency pricesIncludeTax } }`;
 export const SAVE_SETTINGS = gql`mutation SavePricingSettings($value: Boolean!) { savePricingSettings(pricesIncludeTax: $value) { currency pricesIncludeTax } }`;
