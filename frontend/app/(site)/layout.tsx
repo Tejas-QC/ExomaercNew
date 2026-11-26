@@ -1,3 +1,4 @@
+import { PageMotion, StoreMotion } from "../../components/store/StoreMotion";
 import { CartDrawerProvider } from "../../components/store/CartDrawer";
 import type { ReactNode } from "react";
 import { CustomerSessionProvider } from "../../components/Providers/CustomerSession";
@@ -9,11 +10,11 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
     <CustomerSessionProvider>
       <div className="storefront">
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <CartDrawerProvider>
+        <StoreMotion><CartDrawerProvider>
           <StoreHeader />
-          {children}
+          <PageMotion>{children}</PageMotion>
           <StoreFooter />
-        </CartDrawerProvider>
+        </CartDrawerProvider></StoreMotion>
       </div>
     </CustomerSessionProvider>
   );

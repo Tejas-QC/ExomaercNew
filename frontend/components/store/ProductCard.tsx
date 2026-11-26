@@ -1,5 +1,7 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
+
 import Link from "next/link";
 import { useState } from "react";
 import { gql } from "@apollo/client";
@@ -62,6 +64,8 @@ export default function ProductCard({ product, currency }: { product: Card; curr
       </form>
       {error && <p className="stock-negative" role="alert">{error.message}</p>}
     </div>
+    <AnimatePresence>
     {quick && <QuickProduct product={product} currency={currency} quantity={quantity} close={() => setQuick(false)} />}
+    </AnimatePresence>
   </li>;
 }

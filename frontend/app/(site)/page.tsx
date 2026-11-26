@@ -9,7 +9,7 @@ async function HomeCatalogue() {
   const [{ storefrontCollections }, { storefrontCatalogue }] = await Promise.all([
     getCollections(), storePriceQuery<{ storefrontCatalogue: Catalogue }>(catalogueQuery, {}),
   ]);
-  const { categories } = storefrontCollections;
+  const { categories, brands } = storefrontCollections;
   return <>
     {!!categories.length && <section className="page-width home-section">
       <div className="section-heading"><h2>Shop by category</h2><Link href="/archive">All collections ↗</Link></div>
@@ -21,6 +21,12 @@ async function HomeCatalogue() {
       <div className="section-heading"><h2>Recently added</h2><Link href="/shop">Shop all ↗</Link></div>
       <ul className="shop-grid">{storefrontCatalogue.products.slice(0, 4).map((product) =>
         <ProductCard key={product.id} product={product} currency={storefrontCatalogue.currency} />)}</ul>
+    </section>}
+    {!!brands.length && <section className="page-width home-section brand-section">
+      <div className="section-heading"><h2>Shop by brand</h2><Link href="/archive">Explore collections ↗</Link></div>
+      <ul className="brand-strip">{brands.map(({ slug, name }) => <li key={slug}>
+        <Link href={`/brand/${slug}`}>{name}<span aria-hidden="true">↗</span></Link>
+      </li>)}</ul>
     </section>}
   </>;
 }
