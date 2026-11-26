@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { productQuery } from "./storeQueries";
 
 export type StoreImage = { url: string; altText: string | null };
 export type Collection = { slug: string; name: string; description: string | null; seoTitle: string | null; metaDescription: string | null };
@@ -7,7 +8,7 @@ export type Variant = { id: number; sku: string; price: string; availableQuantit
 export type StoreProduct = { name: string; slug: string; description: string | null; shortDescription: string | null;
   seoTitle: string | null; metaDescription: string | null; currency: string; images: StoreImage[]; variants: Variant[] };
 export type Card = { id: number; name: string; slug: string; brandName: string | null; image: StoreImage | null;
-  minPrice: string; maxPrice: string; stockStatus: string };
+  simpleVariantId: number | null; simpleQuantityLimit: number | null; minPrice: string; maxPrice: string; stockStatus: string };
 export type Catalogue = { currency: string; total: number; pageSize: number; products: Card[] };
 
 export async function storeQuery<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
@@ -46,11 +47,5 @@ export function getCollections() {
 }
 
 export function getProduct(slug: string) {
-  return storePriceQuery<{ publicProduct: StoreProduct | null }>(`query StoreProduct($slug: String!, $currency: String) {
-    publicProduct(slug: $slug, currency: $currency) {
-      name slug shortDescription description seoTitle metaDescription currency
-      images { url altText }
-      variants { id sku price availableQuantity stockPolicy options { attribute value } images { url altText } }
-    }
-  }`, { slug });
+  return storePriceQuery<{ publicProduct: StoreProduct | null }>(productQuery, { slug });
 }

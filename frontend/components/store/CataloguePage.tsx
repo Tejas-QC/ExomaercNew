@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCollections, storePriceQuery, type Catalogue } from "../../lib/storefront";
-import { storeMoney } from "../../lib/storeMoney";
-import ProductImage from "./ProductImage";
+import { catalogueQuery } from "../../lib/storeQueries";
+import ProductCard from "./ProductCard";
 
 type Filters = { q?: string; category?: string; brand?: string; sort?: string; page?: string };
 type Scope = { kind: "category" | "brand"; slug: string };
@@ -24,11 +24,7 @@ export default async function CataloguePage({ filters, scope }: { filters: Filte
   const path = scope ? `/${scope.kind}/${encodeURIComponent(scope.slug)}` : "/shop";
   const [{ storefrontCollections: { categories, brands } }, { storefrontCatalogue: catalogue }] = await Promise.all([
     getCollections(),
-    storePriceQuery<{ storefrontCatalogue: Catalogue }>(`query StoreCatalogue($search: String, $category: String, $brand: String, $sort: StoreSort, $page: Int, $currency: String) {
-      storefrontCatalogue(search: $search, category: $category, brand: $brand, sort: $sort, page: $page, currency: $currency) {
-        total currency pageSize products { id name slug brandName minPrice maxPrice stockStatus image { url altText } }
-      }
-    }`, { search: q, category: category || null, brand: brand || null, sort, page }),
+    storePriceQuery<{ storefrontCatalogue: Catalogue }>(catalogueQuery, { search: q, category: category || null, brand: brand || null, sort, page }),
   ]);
   const collection = scope && (scope.kind === "category" ? categories : brands).find(({ slug }) => slug === scope.slug);
   if (scope && !collection) notFound();
@@ -40,9 +36,13 @@ export default async function CataloguePage({ filters, scope }: { filters: Filte
     return `${path}?${params}`;
   }
   return <main className="page-width store-content" id="main-content" tabIndex={-1}>
-    {scope && <Link className="store-back" href="/shop">← Shop all</Link>}
-    <h1>{collection?.name ?? "Shop"}</h1>
-    {collection?.description && <p className="store-muted">{collection.description}</p>}
+    <div className="collection-hero">
+      <nav className="store-crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span>
+        {scope ? <><Link href="/shop">Shop</Link><span aria-hidden="true">/</span><span>{collection?.name}</span></> : <span>Shop</span>}
+      </nav>
+      <h1>{collection?.name ?? "Shop all"}</h1>
+      <p>{collection?.description ?? (!scope ? "Explore everyday essentials, from desk to doorstep." : "")}</p>
+    </div>
     {!scope && categories.length > 0 && <nav className="collection-links" aria-label="Shop by category">
       {categories.map(({ slug, name }) => <Link key={slug} href={`/category/${slug}`}>{name}</Link>)}
     </nav>}
@@ -63,18 +63,7 @@ export default async function CataloguePage({ filters, scope }: { filters: Filte
     </form>
     <p className="store-muted">{catalogue.total} {catalogue.total === 1 ? "product" : "products"}</p>
     <ul className="shop-grid">
-      {catalogue.products.map((product) => <li className="shop-card" key={product.id}>
-        <Link href={`/product/${product.slug}`}>
-          <ProductImage image={product.image} name={product.name} sizes="(max-width: 640px) 50vw, (max-width: 960px) 33vw, 25vw" />
-          <div className="shop-card-copy">
-            {product.brandName && <p className="store-muted">{product.brandName}</p>}
-            <h2>{product.name}</h2>
-            <p>{storeMoney(product.minPrice, catalogue.currency)}
-              {product.maxPrice !== product.minPrice && ` – ${storeMoney(product.maxPrice, catalogue.currency)}`}</p>
-            {product.stockStatus !== "IN_STOCK" && <p className="store-muted">{product.stockStatus === "BACKORDER" ? "Available on backorder" : "Out of stock"}</p>}
-          </div>
-        </Link>
-      </li>)}
+      {catalogue.products.map((product) => <ProductCard key={product.id} product={product} currency={catalogue.currency} />)}
     </ul>
     {!catalogue.products.length && <p className="store-panel">No products found. <Link className="store-back" href={path}>Clear filters</Link></p>}
     {(lastPage > 1 || page > 1) && <nav className="collection-links" aria-label="Product pages">

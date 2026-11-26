@@ -28,7 +28,13 @@ async function cartEntries(db: Prisma.TransactionClient, owner: string): Promise
 async function renderCart(entries: Entry[], pricing: Awaited<ReturnType<typeof storefrontPricing>>) {
     const variants = await prisma.productVariant.findMany({
         where: { id: { in: entries.map(({ variantId }) => variantId) }, isActive: true, product: publicProductFilter },
-        include: { product: { select: { name: true, slug: true } }, inventoryBalances: activeBalances },
+        include: {
+            images: { orderBy: { sortOrder: "asc" }, take: 1, include: { media: true } },
+            product: { select: { name: true, slug: true,
+                images: { orderBy: { sortOrder: "asc" }, take: 1, include: { media: true } },
+            } },
+            inventoryBalances: activeBalances,
+        },
     });
     const byId = new Map(variants.map((variant) => [variant.id, variant]));
     let subtotal = new Prisma.Decimal(0);
@@ -42,6 +48,7 @@ async function renderCart(entries: Entry[], pricing: Awaited<ReturnType<typeof s
         const total = price.mul(entry.quantity);
         if (purchasable) subtotal = subtotal.add(total);
         return { ...entry, name: variant.product.name, slug: variant.product.slug, sku: variant.sku,
+            image: variant.images[0]?.media ?? variant.product.images[0]?.media,
             availableQuantity, backorder, purchasable, unitPrice: pricing.format(price), total: pricing.format(total) };
     });
     return { currency: pricing.currency, lines, subtotal: pricing.format(subtotal) };

@@ -18,6 +18,8 @@ export default `#graphql
     name: String!
     slug: String!
     brandName: String
+    simpleVariantId: Int
+    simpleQuantityLimit: Int
     image: CatalogImage
     minPrice: String!
     maxPrice: String!
@@ -34,6 +36,7 @@ export default `#graphql
     name: String
     slug: String
     sku: String
+    image: CatalogImage
     quantity: Int!
     availableQuantity: Int!
     purchasable: Boolean!

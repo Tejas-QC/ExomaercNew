@@ -74,10 +74,10 @@ export async function storefrontCatalogue(args: CatalogueArgs) {
         prisma.product.findMany({
             where, orderBy, skip: (page - 1) * pageSize, take: pageSize,
             select: {
-                id: true, name: true, slug: true, brand: { select: { name: true } },
+                id: true, name: true, slug: true, type: true, brand: { select: { name: true } },
                 images: { orderBy: { sortOrder: "asc" }, take: 1, include: { media: true } },
                 variants: { where: { isActive: true }, orderBy: { price: "asc" }, select: {
-                    price: true, isActive: true, stockPolicy: true, inventoryBalances: activeBalances,
+                    id: true, price: true, isActive: true, stockPolicy: true, inventoryBalances: activeBalances,
                     images: { orderBy: { sortOrder: "asc" }, take: 1, include: { media: true } },
                 } },
             },
@@ -85,8 +85,11 @@ export async function storefrontCatalogue(args: CatalogueArgs) {
     ]);
     return {
         currency: pricing.currency, total, pageSize,
-        products: products.map(({ images, variants, brand: productBrand, ...product }) => ({
-            ...product, brandName: productBrand?.name,
+        products: products.map(({ images, variants, type, brand: productBrand, ...product }) => ({
+            ...product, simpleVariantId: type === "SIMPLE" ? variants[0].id : null,
+            simpleQuantityLimit: type === "SIMPLE" ? variants[0].stockPolicy === "BACKORDER" ? 999
+                : Math.max(0, Math.min(999, sellableStockQuantity(variants[0], variants[0].inventoryBalances))) : null,
+            brandName: productBrand?.name,
             image: images[0]?.media ?? variants.find((variant) => variant.images.length)?.images[0].media,
             minPrice: pricing.format(pricing.convert(variants[0].price)),
             maxPrice: pricing.format(pricing.convert(variants[variants.length - 1].price)),

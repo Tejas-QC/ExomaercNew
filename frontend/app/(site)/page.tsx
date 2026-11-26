@@ -1,36 +1,46 @@
 import Image from "next/image";
 import Link from "next/link";
-import { HomeAccountLinks } from "./HomeAccountLinks";
+import { Suspense } from "react";
+import { getCollections, storePriceQuery, type Catalogue } from "../../lib/storefront";
+import { catalogueQuery } from "../../lib/storeQueries";
+import ProductCard from "../../components/store/ProductCard";
+
+async function HomeCatalogue() {
+  const [{ storefrontCollections }, { storefrontCatalogue }] = await Promise.all([
+    getCollections(), storePriceQuery<{ storefrontCatalogue: Catalogue }>(catalogueQuery, {}),
+  ]);
+  const { categories } = storefrontCollections;
+  return <>
+    {!!categories.length && <section className="page-width home-section">
+      <div className="section-heading"><h2>Shop by category</h2><Link href="/archive">All collections ↗</Link></div>
+      <ul className="home-collections">{categories.slice(0, 8).map(({ name, slug }) => <li key={slug}>
+        <Link href={`/category/${slug}`}>{name}<span aria-hidden="true">↗</span></Link>
+      </li>)}</ul>
+    </section>}
+    {!!storefrontCatalogue.products.length && <section className="page-width home-section">
+      <div className="section-heading"><h2>Recently added</h2><Link href="/shop">Shop all ↗</Link></div>
+      <ul className="shop-grid">{storefrontCatalogue.products.slice(0, 4).map((product) =>
+        <ProductCard key={product.id} product={product} currency={storefrontCatalogue.currency} />)}</ul>
+    </section>}
+  </>;
+}
 
 export default function HomePage() {
-  return (
-    <main id="main-content" tabIndex={-1}>
-      <section className="page-width hero" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <h1 id="hero-title">Better finds for <em>every day.</em></h1>
-          <p className="hero-description">
-            Shop everyday essentials for your desk, your bag, and wherever the day takes you.
-          </p>
-          <Link className="store-button" href="/shop">Shop the catalogue</Link>
+  return <main id="main-content" tabIndex={-1}>
+    <section className="page-width hero" aria-labelledby="hero-title">
+      <div className="hero-copy">
+        <h1 id="hero-title">Good things for <em>every day.</em></h1>
+        <p className="hero-description">Explore thoughtfully chosen essentials for your desk, your bag, and the places in between.</p>
+        <div className="hero-actions">
+          <Link className="store-button" href="/shop">Explore the shop ↗</Link>
+          <Link className="store-back" href="/archive">Browse collections</Link>
         </div>
-        <div className="hero-art">
-          <Image
-            src="/storefront/everyday-edit.webp"
-            alt="Olive headphones, folded fabric, and a ceramic mug in warm sunlight"
-            fill
-            preload
-            sizes="(max-width: 768px) calc(100vw - 2rem), (max-width: 1280px) 55vw, 42rem"
-          />
-        </div>
-      </section>
-
-      <section className="page-width preview" aria-labelledby="preview-title">
-        <div className="preview-intro">
-          <h2 id="preview-title">Your Exomaerc account</h2>
-          <p>Manage your profile and saved delivery addresses.</p>
-        </div>
-        <HomeAccountLinks />
-      </section>
-    </main>
-  );
+      </div>
+      <div className="hero-art">
+        <Image src="/storefront/everyday-edit.webp" alt="Olive headphones, folded fabric, and a ceramic mug in warm sunlight"
+          fill preload sizes="(max-width: 768px) calc(100vw - 2rem), 56vw" />
+      </div>
+    </section>
+    <Suspense fallback={<p className="page-width store-muted" role="status">Loading collections…</p>}><HomeCatalogue /></Suspense>
+  </main>;
 }

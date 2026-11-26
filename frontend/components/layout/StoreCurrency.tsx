@@ -31,7 +31,7 @@ export default function StoreCurrency() {
   if (codes.length < 2) return null;
 
   return <select aria-label="Store currency" value={currency ?? ""}
-    className="rounded-md border border-current bg-transparent px-2 py-1 text-sm"
+    className="currency-select"
     onChange={(event) => {
       const code = event.target.value;
       document.cookie = `storeDisplayCurrency=${code}; Path=/; Max-Age=${code ? 31536000 : 0}; SameSite=Lax`;
