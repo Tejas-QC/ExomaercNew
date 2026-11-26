@@ -157,7 +157,7 @@ export default function SelectField({
                     placeholder={placeholder}
                     isClearable={isClearable}
                     isSearchable
-                    filterOption={(candidate, input) => {
+                    filterOption={onSearchInput ? null : (candidate, input) => {
                         const query = input.trim().toLocaleLowerCase();
                         if (!query) return true;
 
@@ -169,7 +169,7 @@ export default function SelectField({
                         return queryDigits.length > 0 && optionDigits.includes(queryDigits);
                     }}
                     onInputChange={(value, meta) => {
-                        if (meta.action === "input-change") onSearchInput?.(value);
+                        onSearchInput?.(meta.action === "input-change" ? value : "");
                         return value;
                     }}
                     isDisabled={disabled}

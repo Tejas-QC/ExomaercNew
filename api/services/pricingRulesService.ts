@@ -194,20 +194,22 @@ export function saveManagedTaxClass(input: { id?: number | null; name: string; s
 export async function pricingOptions(kind: "CUSTOMER" | "PRODUCT" | "VARIANT", search: string, selected: number[]) {
     const contains = search.trim().slice(0, 100);
     const ids = { in: selected.slice(0, 100) };
+    const canSearch = contains.length >= 2;
+    if (!canSearch && ids.in.length === 0) return [];
     if (kind === "CUSTOMER") {
         const select = { id: true, firstName: true, lastName: true, email: true } as const;
         const terms = contains.split(/\s+/).filter(Boolean);
         const [matches, pinned] = await Promise.all([
-            prisma.customer.findMany({ where: { id: { notIn: ids.in }, deletedAt: null, isActive: true, AND: terms.map((term) => ({ OR: [
+            canSearch ? prisma.customer.findMany({ where: { id: { notIn: ids.in }, deletedAt: null, isActive: true, AND: terms.map((term) => ({ OR: [
                 { email: { contains: term } }, { firstName: { contains: term } }, { lastName: { contains: term } },
-            ] })) }, select, take: 30, orderBy: [{ firstName: "asc" }, { id: "asc" }] }),
+            ] })) }, select, take: 30, orderBy: [{ firstName: "asc" }, { id: "asc" }] }) : [],
             prisma.customer.findMany({ where: { id: ids, deletedAt: null }, select }),
         ]);
         return [...pinned, ...matches].map(({ id, firstName, lastName, email }) => ({ id, name: `${firstName} ${lastName} · ${email}` }));
     }
     if (kind === "PRODUCT") {
         const [matches, pinned] = await Promise.all([
-            prisma.product.findMany({ where: { name: { contains }, id: { notIn: ids.in } }, select: { id: true, name: true }, take: 30, orderBy: { name: "asc" } }),
+            canSearch ? prisma.product.findMany({ where: { name: { contains }, id: { notIn: ids.in } }, select: { id: true, name: true }, take: 30, orderBy: { name: "asc" } }) : [],
             prisma.product.findMany({ where: { id: ids }, select: { id: true, name: true } }),
         ]);
         return [...pinned, ...matches];
@@ -215,8 +217,8 @@ export async function pricingOptions(kind: "CUSTOMER" | "PRODUCT" | "VARIANT", s
     const select = { id: true, sku: true, product: { select: { name: true } },
         options: { select: { value: { select: { label: true } } } } } as const;
     const [matches, pinned] = await Promise.all([
-        prisma.productVariant.findMany({ where: { id: { notIn: ids.in }, isActive: true,
-            OR: [{ sku: { contains } }, { product: { name: { contains } } }] }, select, take: 30, orderBy: { sku: "asc" } }),
+        canSearch ? prisma.productVariant.findMany({ where: { id: { notIn: ids.in }, isActive: true,
+            OR: [{ sku: { contains } }, { product: { name: { contains } } }] }, select, take: 30, orderBy: { sku: "asc" } }) : [],
         prisma.productVariant.findMany({ where: { id: ids }, select }),
     ]);
     return [...pinned, ...matches].map(({ id, sku, product, options }) => ({

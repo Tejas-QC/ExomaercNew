@@ -11,7 +11,7 @@ import SelectField from "@/components/CommonComps/SelectField";
 import { Button } from "@/components/ui/button";
 import { PREVIEW_QUOTE, PRICING_CURRENCIES } from "@/graphql/pricing/pricingOperations";
 import { usePermissionGuard } from "@/hooks/usePermissionGuard";
-import { formatMoney } from "@/utils/formatMoney";
+import { currencySymbol, formatMoney } from "@/utils/formatMoney";
 import { getGraphQLError } from "@/utils/graphqlError";
 import { hasPermission, PERMISSIONS } from "@/utils/hasPermission";
 import PricingEntitySelect from "./PricingEntitySelect";
@@ -76,7 +76,7 @@ export default function QuotePreview() {
     return <section className="space-y-5">
         <AdminListHeader title="Pricing Preview" description="See how tax, shipping, and coupons affect a test basket." />
         <form onSubmit={submit} className="space-y-4">
-            <fieldset disabled={loading} className="grid items-start gap-4 lg:grid-cols-2">
+            <fieldset disabled={loading} className="grid min-w-0 gap-4">
                 <div className={panel}>
                     <h2 className="flex items-center gap-2 font-semibold"><ShoppingBag className="size-4 text-brand-blue-dark" aria-hidden="true" /> Basket</h2>
                     <PricingEntitySelect label="Products and variations" kind="VARIANT"
@@ -86,17 +86,21 @@ export default function QuotePreview() {
                             setItems(ids.map((variantId) => items.find((item) => item.variantId === variantId) ?? { variantId, name: options.find(({ id }) => id === variantId)?.name ?? `SKU #${variantId}`, quantity: "1" }));
                             invalidate();
                         }} />
-                    {items.map(({ variantId, name, quantity }) => <InputField key={variantId}
-                        label={`Quantity · ${name}`} type="number" min={1} max={9999} value={quantity} required
-                        onChange={(event) => {
-                            const next = event.target.value;
-                            setItems((previous) => previous.map((item) => item.variantId === variantId ? { ...item, quantity: next } : item));
-                            invalidate();
-                        }} />)}
-                    <PricingEntitySelect label="Customer (optional)" kind="CUSTOMER" value={draft.customerId} disabled={loading}
-                        onChange={(value) => update({ customerId: typeof value === "number" ? value : null })} />
-                    <InputField label="Coupon codes" value={draft.coupons} placeholder="Comma-separated codes"
-                        onChange={(e) => update({ coupons: e.target.value })} />
+                    {items.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                        {items.map(({ variantId, name, quantity }) => <InputField key={variantId}
+                            label={`Quantity · ${name}`} type="number" min={1} max={9999} value={quantity} required
+                            onChange={(event) => {
+                                const next = event.target.value;
+                                setItems((previous) => previous.map((item) => item.variantId === variantId ? { ...item, quantity: next } : item));
+                                invalidate();
+                            }} />)}
+                    </div>}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <PricingEntitySelect label="Customer (optional)" kind="CUSTOMER" value={draft.customerId} disabled={loading}
+                            onChange={(value) => update({ customerId: typeof value === "number" ? value : null })} />
+                        <InputField label="Coupon codes" value={draft.coupons} placeholder="Comma-separated codes"
+                            onChange={(e) => update({ coupons: e.target.value })} />
+                    </div>
                 </div>
                 <div className={panel}>
                     <h2 className="flex items-center gap-2 font-semibold"><MapPin className="size-4 text-brand-blue-dark" aria-hidden="true" /> Delivery and currency</h2>
@@ -104,7 +108,7 @@ export default function QuotePreview() {
                         <GeographySelect country={draft.country} region={draft.region} onChange={(country, region) => update({ country, region, postcode: "" })} />
                         <InputField label="Postcode" value={draft.postcode} onChange={(e) => update({ postcode: e.target.value })} />
                         <SelectField label="Quote currency" value={draft.currency} isClearable={false}
-                            options={currencies.data?.pricingCurrencies.map(({ code }) => ({ value: code, name: `${code} · ${formatMoney(0, code)}` }))}
+                            options={currencies.data?.pricingCurrencies.map(({ code }) => ({ value: code, name: `${code} · ${currencySymbol(code)}` }))}
                             onChange={(value) => { if (typeof value === "string") update({ currency: value }); }} />
                     </div>
                     {quote && <SelectField label="Delivery method" isClearable={false} value={method}
@@ -119,21 +123,24 @@ export default function QuotePreview() {
                 <Calculator className="size-4" aria-hidden="true" /> {loading ? "Calculating…" : "Calculate Quote"}
             </Button></div>
         </form>
-        {quote && method === quote.shippingMethodId && <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
-            <DataTable data={quote.lines} noResultsText="No quote lines." hidePerPageCount columns={[
-                { accessorKey: "sku", header: "SKU" }, { accessorKey: "name", header: "Product" },
-                { accessorKey: "quantity", header: "Qty" }, { id: "unitPrice", header: "Unit price", cell: ({ row }) => money(row.original.unitPrice) },
-                { id: "discount", header: "Discount", cell: ({ row }) => Number(row.original.discount) > 0
-                    ? <span className="font-semibold text-green-700">−{money(row.original.discount)}</span> : "—" },
-                { id: "tax", header: "Tax", cell: ({ row }) => money(row.original.tax) },
-                { id: "total", header: "Total", cell: ({ row }) => money(row.original.total) },
-            ]} />
+        {quote && method === quote.shippingMethodId && <div className="space-y-4">
+            <section aria-labelledby="quote-items" className="min-w-0 space-y-2">
+                <h2 id="quote-items" className="font-semibold">Quote items</h2>
+                <DataTable data={quote.lines} noResultsText="No quote lines." hidePerPageCount columns={[
+                    { accessorKey: "sku", header: "SKU" }, { accessorKey: "name", header: "Product" },
+                    { accessorKey: "quantity", header: "Qty" }, { id: "unitPrice", header: "Unit price", cell: ({ row }) => money(row.original.unitPrice) },
+                    { id: "discount", header: "Discount", cell: ({ row }) => Number(row.original.discount) > 0
+                        ? <span className="font-semibold text-green-700">−{money(row.original.discount)}</span> : "—" },
+                    { id: "tax", header: "Tax", cell: ({ row }) => money(row.original.tax) },
+                    { id: "total", header: "Total", cell: ({ row }) => money(row.original.total) },
+                ]} />
+            </section>
             <aside className={panel}>
                 <h2 className="font-semibold">Quote summary <span className="text-sm text-brand-text-subtle">· {quote.currency}</span></h2>
                 {savings > 0 && <p className="flex items-center gap-2 rounded-md bg-green-50 px-3 py-2 text-sm font-semibold text-green-800">
                     <Tag className="size-4" aria-hidden="true" /> Savings {money(savings)}
                 </p>}
-                <dl className="space-y-2 text-sm">
+                <dl className="space-y-2 text-sm sm:ml-auto sm:max-w-xl">
                     {totals.map(([label, key]) => {
                         const discount = key === "merchandiseDiscount" || key === "shippingDiscount";
                         return <div key={key} className={`flex justify-between gap-2 ${discount ? "text-green-700" : ""}`}>

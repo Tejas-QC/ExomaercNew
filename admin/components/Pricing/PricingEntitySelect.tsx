@@ -22,14 +22,17 @@ export default function PricingEntitySelect({ label, kind, value, onChange, disa
         return () => clearTimeout(timer);
     }, [search]);
     const selected = Array.isArray(value) ? value : value === null ? [] : [value];
+    const canSearch = term.length >= 2 && search.trim() === term;
     const result = useQuery<{ pricingOptions: { id: number; name: string }[] }>(OPTIONS, {
-        variables: { kind, search: term, selected }, fetchPolicy: "no-cache",
+        skip: !canSearch && selected.length === 0,
+        variables: { kind, search: canSearch ? term : "", selected }, fetchPolicy: "no-cache",
     });
-    const choices = result.data?.pricingOptions ?? result.previousData?.pricingOptions ?? [];
+    const choices = canSearch && !result.loading ? result.data?.pricingOptions ?? [] :
+        (result.data?.pricingOptions ?? result.previousData?.pricingOptions ?? []).filter(({ id }) => selected.includes(id));
     const missing = selected.filter((id) => !choices.some((option) => option.id === id));
     return <SelectField label={label} value={value} disabled={disabled} isMulti={Array.isArray(value)}
         options={[...choices, ...missing.map((id) => ({ id, name: `#${id}` }))]}
-        placeholder={result.loading && !choices.length ? "Loading…" : "Search or select"}
+        placeholder={canSearch && result.loading ? "Searching…" : "Type at least 2 characters"}
         error={result.error ? "Options could not be loaded." : ""} onSearchInput={setSearch}
         onChange={(next) => {
             if (Array.isArray(next)) onChange(next.map(Number), choices);
