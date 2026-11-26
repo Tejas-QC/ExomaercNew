@@ -761,3 +761,11 @@ model CouponCustomer {
   @@index([customerId])
   @@map("coupon_customers")
 }
+
+model StoreCart {
+  owner     String   @id @db.VarChar(64)
+  items     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("store_carts")
+}

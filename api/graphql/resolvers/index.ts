@@ -1,3 +1,4 @@
+import storefrontResolver from "./storefrontResolver.js";
 import pricingResolver from "./pricingResolver.js";
 import inventoryResolver from "./inventoryResolver.js";
 import productResolver from "./productResolver.js";
@@ -26,6 +27,7 @@ const resolvers = {
     ...productResolver.Query,
     ...inventoryResolver.Query,
     ...pricingResolver.Query,
+    ...storefrontResolver.Query,
   },
 
   Mutation: {
@@ -37,6 +39,7 @@ const resolvers = {
     ...productResolver.Mutation,
     ...inventoryResolver.Mutation,
     ...pricingResolver.Mutation,
+    ...storefrontResolver.Mutation,
     ...adminAuthResolver.Mutation,
   },
 };

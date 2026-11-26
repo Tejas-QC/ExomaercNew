@@ -2,39 +2,43 @@
 
 import { gql } from "@apollo/client";
 import { useQuery } from "@apollo/client/react";
+import { useRouter } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
 const CURRENCIES = gql`query StoreCurrencies { pricingCurrencies { code } }`;
-const key = "exomaerc.store.currency";
 const changed = "exomaerc-currency-change";
-const base = "USD";
 
 function subscribe(callback: () => void) {
-  window.addEventListener("storage", callback);
   window.addEventListener(changed, callback);
   return () => {
-    window.removeEventListener("storage", callback);
     window.removeEventListener(changed, callback);
   };
 }
 function snapshot() {
-  try { return localStorage.getItem(key) ?? base; } catch { return base; }
+  return document.cookie.match(/(?:^|;\s*)storeDisplayCurrency=([A-Z]{3})(?:;|$)/)?.[1] ?? "";
+}
+
+export function useStoreCurrency() {
+  const { data } = useQuery<{ pricingCurrencies: { code: string }[] }>(CURRENCIES);
+  const preference = useSyncExternalStore(subscribe, snapshot, () => "");
+  const codes = data?.pricingCurrencies.map(({ code }) => code) ?? [];
+  return { codes, currency: codes.includes(preference) ? preference : undefined };
 }
 
 export default function StoreCurrency() {
-  const { data } = useQuery<{ pricingCurrencies: { code: string }[] }>(CURRENCIES);
-  const preference = useSyncExternalStore(subscribe, snapshot, () => base);
-  const codes = data?.pricingCurrencies.map(({ code }) => code) ?? [];
+  const router = useRouter();
+  const { codes, currency } = useStoreCurrency();
   if (codes.length < 2) return null;
 
-  return <select aria-label="Store currency" value={codes.includes(preference) ? preference : base}
+  return <select aria-label="Store currency" value={currency ?? ""}
     className="rounded-md border border-current bg-transparent px-2 py-1 text-sm"
     onChange={(event) => {
-      try {
-        localStorage.setItem(key, event.target.value);
-        window.dispatchEvent(new Event(changed));
-      } catch { /* The browser may block storage. */ }
+      const code = event.target.value;
+      document.cookie = `storeDisplayCurrency=${code}; Path=/; Max-Age=${code ? 31536000 : 0}; SameSite=Lax`;
+      window.dispatchEvent(new Event(changed));
+      router.refresh();
     }}>
+    <option value="">Store default</option>
     {codes.map((code) => <option key={code} value={code}>{code}</option>)}
   </select>;
 }

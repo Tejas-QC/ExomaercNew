@@ -3,15 +3,6 @@
 import Link from "next/link";
 import { useCustomerSession } from "../../hooks/useCustomerSession";
 
-export function HeroAccountLink() {
-  const { customer, loading } = useCustomerSession();
-  return (
-    <Link className="store-button" href={customer ? "/account" : loading ? "/login" : "/register"}>
-      {loading ? "Account" : customer ? "My account" : "Create an account"} <span aria-hidden="true">↗</span>
-    </Link>
-  );
-}
-
 export function HomeAccountLinks() {
   const { customer, loading } = useCustomerSession();
   return (

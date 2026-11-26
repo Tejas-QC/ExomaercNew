@@ -1,3 +1,4 @@
+import { productDescription } from "../../services/productDescription.js";
 import { getPricingSettings } from "../../services/pricingRulesService.js";
 import { resolvePricingCurrency } from "../../services/pricingCurrencyService.js";
 import { assertInputObjectType, type GraphQLResolveInfo } from "graphql";
@@ -80,7 +81,7 @@ export default {
             if (!product) return null;
             const settings = await getPricingSettings();
             const pricing = await resolvePricingCurrency(settings.currency, currency);
-            return { ...product, currency: pricing.currency,
+            return { ...product, description: productDescription(product.description), currency: pricing.currency,
                 variants: product.variants.map((variant) => ({ ...variant, displayPrice: pricing.format(pricing.convert(variant.price)) })),
             };
         },

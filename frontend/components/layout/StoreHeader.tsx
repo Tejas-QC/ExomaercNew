@@ -14,7 +14,7 @@ export default function StoreHeader() {
 
   return (
     <header className="site-header">
-      <div className="announcement">The Exomaerc store is opening soon</div>
+      <div className="announcement">Exomaerc online store</div>
       <div className="page-width header-inner">
         <Link className="wordmark" href="/" aria-label="Exomaerc home">
           Exomaerc<span aria-hidden="true">.</span>
@@ -23,6 +23,8 @@ export default function StoreHeader() {
           <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
             <StoreIcon name="home" /> Home
           </Link>
+          <Link href="/shop" aria-current={pathname === "/shop" ? "page" : undefined}>Shop</Link>
+          <Link href="/cart" aria-current={pathname === "/cart" ? "page" : undefined}>Cart</Link>
           <StoreCurrency />
           <Link className="nav-account" href={accountHref} aria-current={pathname === accountHref ? "page" : undefined}>
             <StoreIcon name="account" /> {loading ? "Account" : customer ? "My account" : "Login"}

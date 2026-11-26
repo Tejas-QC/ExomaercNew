@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-const customerCookieNames = ["customerAccessToken", "customerRefreshToken"];
+const customerCookieNames = ["customerAccessToken", "customerRefreshToken", "storeCartToken"];
 
 export function customerCookieHeader(request: NextRequest) {
   return customerCookieNames.flatMap((name) => {

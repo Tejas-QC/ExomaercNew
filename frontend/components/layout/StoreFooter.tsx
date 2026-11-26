@@ -19,7 +19,7 @@ export default function StoreFooter() {
         <nav className="footer-nav" aria-label="Footer">
           <div>
             <h2><StoreIcon name="home" /> Store</h2>
-            <ul><li><Link href="/">Home</Link></li></ul>
+            <ul><li><Link href="/shop">Shop all</Link></li><li><Link href="/cart">Cart</Link></li></ul>
           </div>
           <div>
             <h2><StoreIcon name="account" /> Your account</h2>

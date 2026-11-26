@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { HeroAccountLink, HomeAccountLinks } from "./HomeAccountLinks";
+import Link from "next/link";
+import { HomeAccountLinks } from "./HomeAccountLinks";
 
 export default function HomePage() {
   return (
@@ -8,9 +9,9 @@ export default function HomePage() {
         <div className="hero-copy">
           <h1 id="hero-title">Better finds for <em>every day.</em></h1>
           <p className="hero-description">
-            Your next everyday favorites are on their way. The Exomaerc online store opens soon.
+            Shop everyday essentials for your desk, your bag, and wherever the day takes you.
           </p>
-          <HeroAccountLink />
+          <Link className="store-button" href="/shop">Shop the catalogue</Link>
         </div>
         <div className="hero-art">
           <Image
@@ -25,8 +26,8 @@ export default function HomePage() {
 
       <section className="page-width preview" aria-labelledby="preview-title">
         <div className="preview-intro">
-          <h2 id="preview-title">Get ready to shop</h2>
-          <p>Add your delivery details ahead of launch.</p>
+          <h2 id="preview-title">Your Exomaerc account</h2>
+          <p>Manage your profile and saved delivery addresses.</p>
         </div>
         <HomeAccountLinks />
       </section>
