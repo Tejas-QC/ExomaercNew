@@ -4,7 +4,7 @@ import prisma from "../lib/prisma.js";
 import { seedGeography } from "./geographySeed.js";
 
 async function main() {
-    await seedGeography();
+
     const role = await prisma.role.upsert({
         where: {
             slug: "super-admin",
@@ -102,10 +102,13 @@ async function main() {
         },
     });
 
+    await seedGeography();
+
     console.log("✅ Super Admin role ensured.");
     console.log("✅ Permissions ensured.");
     console.log("✅ Super Admin user ensured.");
     console.log("✅ Admin role assignment ensured.");
+    console.log("✅ Country ensured.");
 }
 
 main()
